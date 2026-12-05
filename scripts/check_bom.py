@@ -4,6 +4,8 @@
 
 qaechi-bom has no parent (importing it must bring no third-party versions), so it cannot use
 ${project.version}: its versions are literal, and release-please updates them with the rest.
+For the same reason it repeats the release plugins of the central profile; their versions must
+match the <name>.version properties of pom.xml.
 """
 
 from __future__ import annotations
@@ -43,6 +45,14 @@ def main() -> int:
     for artifact in pinned.keys() - {text(ET.parse(ROOT / m / "pom.xml").getroot(), "m:artifactId")
                                      for m in modules}:
         problems.append(f"qaechi-bom lists {artifact}, which is not a module")
+    # The BOM repeats the release plugins of the parent's central profile (it has no parent).
+    for plugin in bom.findall("m:profiles/m:profile/m:build/m:plugins/m:plugin", NS):
+        artifact = text(plugin, "m:artifactId")
+        wanted = text(root, f"m:properties/m:{artifact}.version")
+        if wanted is None:
+            problems.append(f"pom.xml has no {artifact}.version for the plugin qaechi-bom uses")
+        elif text(plugin, "m:version") != wanted:
+            problems.append(f"qaechi-bom uses {artifact} {text(plugin, 'm:version')}, pom.xml {wanted}")
     for p in problems:
         print(p)
     print(f"{len(modules)} modules at {version}: " + ("ok" if not problems else f"{len(problems)} problems"))
