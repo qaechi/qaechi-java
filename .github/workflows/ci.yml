@@ -69,3 +69,44 @@ jobs:
           path: contract-out
       - run: python scripts/golden.py --verify-java contract-out
       - run: python scripts/check_bom.py
+
+  # The Maven Central bundle, as the release would build it: the next release version (what
+  # release-please will set), the central profile, a throwaway signing key and no upload. Then the
+  # checks the Central Portal makes (files, signatures, checksums, POM metadata), so a problem shows
+  # on the PR instead of in the portal at release time.
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Throwaway signing key
+        run: |
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          mkdir -m 700 "$GNUPGHOME"
+          gpg --batch --pinentry-mode loopback --passphrase ci --quick-gen-key "qaechi CI <ci@invalid>" ed25519 sign 1d
+          {
+            echo "GNUPGHOME=$GNUPGHOME"
+            echo "MAVEN_GPG_PASSPHRASE=ci"
+            echo "MAVEN_GPG_KEY<<KEY_END"
+            gpg --batch --pinentry-mode loopback --passphrase ci --armor --export-secret-keys
+            echo "KEY_END"
+          } >> "$GITHUB_ENV"
+      - name: Build the bundle at the release version
+        run: |
+          version=$(python3 -c "import xml.etree.ElementTree as E;print(E.parse('pom.xml').getroot().find('{http://maven.apache.org/POM/4.0.0}version').text)")
+          release=${version%-SNAPSHOT}
+          git ls-files '*pom.xml' | xargs sed -i "s/$version/$release/g"
+          python3 scripts/check_bom.py
+          # The plugin wants a server "central" even when it uploads nothing.
+          printf '<settings><servers><server><id>central</id><username>ci</username><password>ci</password></server></servers></settings>' > "$RUNNER_TEMP/settings.xml"
+          ./mvnw -B -ntp -s "$RUNNER_TEMP/settings.xml" deploy -Prelease-artifacts,central -DskipTests -Dcentral.skipUpload=true
+      - name: Check the bundle
+        run: python3 scripts/check_bundle.py qaechi-bom/target/central-publishing/central-bundle.zip --gpg | tee -a "$GITHUB_STEP_SUMMARY"

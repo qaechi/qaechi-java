@@ -56,6 +56,15 @@
     <tag>HEAD</tag>
   </scm>
 
+  <properties>
+    <!-- As in pom.xml: the release workflow overrides them on the command line. -->
+    <central.autoPublish>false</central.autoPublish>
+    <central.waitUntil>VALIDATED</central.waitUntil>
+    <central.skipUpload>false</central.skipUpload>
+  </properties>
+
+  <!-- release-please sets every version in this block (it updates the other POMs' own versions). -->
+  <!-- x-release-please-start-version -->
   <dependencyManagement>
     <dependencies>
       <dependency>
@@ -85,4 +94,46 @@
       </dependency>
     </dependencies>
   </dependencyManagement>
+  <!-- x-release-please-end -->
+
+  <!-- The parent POM's central profile, repeated because this POM has no parent: sign and add to
+       the same Central bundle. The plugin versions match pom.xml (scripts/check_bom.py). -->
+  <profiles>
+    <profile>
+      <id>central</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-gpg-plugin</artifactId>
+            <version>3.2.8</version>
+            <executions>
+              <execution>
+                <id>sign</id>
+                <goals>
+                  <goal>sign</goal>
+                </goals>
+                <configuration>
+                  <signer>bc</signer>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.sonatype.central</groupId>
+            <artifactId>central-publishing-maven-plugin</artifactId>
+            <version>0.12.0</version>
+            <extensions>true</extensions>
+            <configuration>
+              <publishingServerId>central</publishingServerId>
+              <deploymentName>qaechi-java ${project.version}</deploymentName>
+              <autoPublish>${central.autoPublish}</autoPublish>
+              <waitUntil>${central.waitUntil}</waitUntil>
+              <skipUpload>${central.skipUpload}</skipUpload>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

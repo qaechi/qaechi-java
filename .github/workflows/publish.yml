@@ -1,0 +1,136 @@
+# Signs every module of a tagged release and uploads them to Maven Central as one Central Portal
+# deployment, then attaches the jars, POMs, SBOMs and the bundle to the GitHub release with a
+# build provenance attestation.
+#
+# Runs from release.yml (workflow_call) or by hand (workflow_dispatch). By hand with "upload" off
+# it is a dry run: the tag is built, signed with the real key and checked like the portal would,
+# and nothing leaves the runner. Run that once the secrets are in place, before the first release.
+#
+# The upload waits until the portal has validated the deployment. While the repository variable
+# CENTRAL_AUTO_PUBLISH is not "true", the deployment then waits in the portal
+# (https://central.sonatype.com/publishing/deployments) for a person to press Publish or Drop;
+# with it, the portal publishes on its own and this job waits until it has.
+#
+# Environment maven-central (required reviewers) holds the secrets:
+#   CENTRAL_USERNAME, CENTRAL_TOKEN  Central Portal user token (Account > Generate User Token)
+#   GPG_PRIVATE_KEY                  armored secret signing key (gpg --armor --export-secret-keys)
+#   GPG_PASSPHRASE                   its passphrase
+name: Publish
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      upload:
+        type: boolean
+        default: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, e.g. v1.0.0 (a dry run also takes a branch, e.g. main)
+        required: true
+      upload:
+        description: Upload to Maven Central (off = dry run, nothing is uploaded)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+concurrency:
+  group: publish-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  central:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: maven-central
+    env:
+      TAG: ${{ inputs.tag }}
+      UPLOAD: ${{ inputs.upload }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          # settings.xml server "central"; the values are read from these variables at run time.
+          server-id: central
+          server-username: CENTRAL_USERNAME
+          server-password: CENTRAL_TOKEN
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      # Stop if the tag and the POM version disagree, or the BOM is out of step. A dry run of a
+      # branch (main before the first release) is built at its next release version, as CI does.
+      - name: Check version
+        run: |
+          version=$(python3 -c "import xml.etree.ElementTree as E;print(E.parse('pom.xml').getroot().find('{http://maven.apache.org/POM/4.0.0}version').text)")
+          if [ "$UPLOAD" != "true" ] && [ "${version%-SNAPSHOT}" != "$version" ]; then
+            git ls-files '*pom.xml' | xargs sed -i "s/$version/${version%-SNAPSHOT}/g"
+            echo "Dry run of $TAG at ${version%-SNAPSHOT} (main is $version)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            [ "$TAG" = "v$version" ] || { echo "::error::pom.xml is $version, the tag is $TAG"; exit 1; }
+          fi
+          python3 scripts/check_bom.py
+
+      # Tests ran in CI on this commit (the release PR, then main). Here: build, javadoc, sources,
+      # SBOM, signatures, and the upload unless this is a dry run.
+      - name: Deploy
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_TOKEN: ${{ secrets.CENTRAL_TOKEN }}
+          MAVEN_GPG_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+          AUTO_PUBLISH: ${{ vars.CENTRAL_AUTO_PUBLISH == 'true' }}
+        run: |
+          [ -n "$MAVEN_GPG_KEY" ] || { echo "::error::secret GPG_PRIVATE_KEY is not set"; exit 1; }
+          if [ "$UPLOAD" = "true" ]; then
+            [ -n "$CENTRAL_TOKEN" ] || { echo "::error::secrets CENTRAL_USERNAME and CENTRAL_TOKEN are not set"; exit 1; }
+          fi
+          wait_until=VALIDATED
+          [ "$AUTO_PUBLISH" = "true" ] && wait_until=PUBLISHED
+          ./mvnw -B -ntp deploy -Prelease-artifacts,central -DskipTests \
+            -Dcentral.skipUpload="$([ "$UPLOAD" = "true" ] && echo false || echo true)" \
+            -Dcentral.autoPublish="$AUTO_PUBLISH" -Dcentral.waitUntil="$wait_until"
+
+      # The public key is not on the runner, so signatures are checked for presence here; the
+      # portal verifies them against the keyservers.
+      - name: Check the bundle
+        run: |
+          bundle=qaechi-bom/target/central-publishing/central-bundle.zip
+          {
+            echo "### qaechi-java $TAG ($([ "$UPLOAD" = "true" ] && echo uploaded || echo dry run, not uploaded))"
+            echo '```'
+            python3 scripts/check_bundle.py "$bundle"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"   # pipefail is on: a problem fails the step
+
+      - if: inputs.upload
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            */target/*.jar
+            */target/*.pom
+            target/*.pom
+      - if: inputs.upload
+        name: Attach to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The bundle holds every file as uploaded (POMs, SBOMs, signatures, checksums).
+          gh release upload "$TAG" --clobber \
+            */target/qaechi-*.jar qaechi-bom/target/central-publishing/central-bundle.zip
+      - if: inputs.upload && vars.CENTRAL_AUTO_PUBLISH != 'true'
+        run: |
+          echo "Validated and waiting in the Central Portal: open https://central.sonatype.com/publishing/deployments," >> "$GITHUB_STEP_SUMMARY"
+          echo "check the deployment \"qaechi-java ${TAG#v}\" and press Publish." >> "$GITHUB_STEP_SUMMARY"

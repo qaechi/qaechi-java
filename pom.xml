@@ -83,6 +83,19 @@
     <maven-resources-plugin.version>3.5.0</maven-resources-plugin.version>
     <maven-source-plugin.version>3.4.0</maven-source-plugin.version>
     <maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
+    <!-- Release only (profile central). qaechi-bom has no parent and repeats these two versions;
+         scripts/check_bom.py checks they match. -->
+    <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
+    <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
+    <cyclonedx-maven-plugin.version>2.9.3</cyclonedx-maven-plugin.version>
+    <!-- The first release is checked in the Central Portal and published there by hand; after
+         that the release workflow sets these to true and PUBLISHED. -->
+    <central.autoPublish>false</central.autoPublish>
+    <central.waitUntil>VALIDATED</central.waitUntil>
+    <!-- true: build and sign the bundle (qaechi-bom/target/central-publishing/central-bundle.zip,
+         the first module of the reactor) and upload nothing. Needs a server central in
+         settings.xml all the same; any username and password do. -->
+    <central.skipUpload>false</central.skipUpload>
 
     <!-- Set per module: the JPMS name in the jar manifest. -->
     <automatic.module.name/>
@@ -185,6 +198,20 @@
           <artifactId>maven-enforcer-plugin</artifactId>
           <version>${maven-enforcer-plugin.version}</version>
         </plugin>
+        <plugin>
+          <artifactId>maven-gpg-plugin</artifactId>
+          <version>${maven-gpg-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.sonatype.central</groupId>
+          <artifactId>central-publishing-maven-plugin</artifactId>
+          <version>${central-publishing-maven-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.cyclonedx</groupId>
+          <artifactId>cyclonedx-maven-plugin</artifactId>
+          <version>${cyclonedx-maven-plugin.version}</version>
+        </plugin>
       </plugins>
     </pluginManagement>
 
@@ -243,6 +270,65 @@
                 </goals>
               </execution>
             </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <!-- Maven Central, with release-artifacts: ./mvnw deploy -Prelease-artifacts,central
+         Signs every file with the key in MAVEN_GPG_KEY (armored secret key, passphrase in
+         MAVEN_GPG_PASSPHRASE; no gpg install needed), adds a CycloneDX SBOM to each module and
+         uploads one bundle through the Central Portal (server id central). qaechi-bom has the same
+         profile. See RELEASING.md. -->
+    <profile>
+      <id>central</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.cyclonedx</groupId>
+            <artifactId>cyclonedx-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>sbom</id>
+                <phase>package</phase>
+                <goals>
+                  <goal>makeBom</goal>
+                </goals>
+                <configuration>
+                  <outputFormat>json</outputFormat>
+                  <includeTestScope>false</includeTestScope>
+                  <!-- The Central plugin takes over deploy, so CycloneDX would see every module
+                       as not deployed and skip it. -->
+                  <skipNotDeployed>false</skipNotDeployed>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <artifactId>maven-gpg-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>sign</id>
+                <goals>
+                  <goal>sign</goal>
+                </goals>
+                <configuration>
+                  <signer>bc</signer>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.sonatype.central</groupId>
+            <artifactId>central-publishing-maven-plugin</artifactId>
+            <extensions>true</extensions>
+            <configuration>
+              <publishingServerId>central</publishingServerId>
+              <deploymentName>qaechi-java ${project.version}</deploymentName>
+              <autoPublish>${central.autoPublish}</autoPublish>
+              <waitUntil>${central.waitUntil}</waitUntil>
+              <skipUpload>${central.skipUpload}</skipUpload>
+            </configuration>
           </plugin>
         </plugins>
       </build>
