@@ -15,7 +15,8 @@ concurrency:
 jobs:
   # Bytecode is Java 17 on every JDK; 17 is Spring Boot 4's baseline, 25 the newest LTS.
   # The sources and javadoc jars are built on every change so a javadoc error never waits for
-  # the release. The parser container test runs here (Docker is on the runner).
+  # the release. The container tests (parser image, PostgreSQL, MySQL, Kafka) run here: Docker is
+  # on the runner, and the build fails if any of them was skipped.
   build:
     name: build (JDK ${{ matrix.java }})
     runs-on: ubuntu-latest
@@ -32,10 +33,12 @@ jobs:
           java-version: ${{ matrix.java }}
           cache: maven
       - run: ./mvnw -B -ntp verify -Prelease-artifacts
-      - name: The parser container test ran
+      - name: The container tests ran
         run: |
-          report=qaechi-client/target/surefire-reports/TEST-io.github.qaechi.client.QaechiParserContainerTest.xml
-          grep -q 'skipped="0"' "$report" || { echo "::error::QaechiParserContainerTest was skipped"; exit 1; }
+          for report in             qaechi-client/target/surefire-reports/TEST-io.github.qaechi.client.QaechiParserContainerTest.xml             qaechi-outbox/target/surefire-reports/TEST-io.github.qaechi.outbox.OutboxDatabaseTest.xml             qaechi-outbox-spring-boot-starter/target/surefire-reports/TEST-io.github.qaechi.outbox.autoconfigure.OutboxIntegrationTest.xml
+          do
+            grep -q 'skipped="0"' "$report" || { echo "::error::$(basename "$report" .xml) was skipped"; exit 1; }
+          done
       - if: matrix.java == '21'
         uses: actions/upload-artifact@v6
         with:
