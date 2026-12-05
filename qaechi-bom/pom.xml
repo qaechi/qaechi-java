@@ -28,7 +28,7 @@
   <packaging>pom</packaging>
 
   <name>qaechi BOM</name>
-  <description>Versions of the qaechi Java modules (contracts, client, Spring Boot starters).</description>
+  <description>Versions of the qaechi Java modules (contracts, client, outbox, Spring Boot starters).</description>
   <url>https://qaechi.github.io/</url>
   <inceptionYear>2026</inceptionYear>
 
@@ -71,6 +71,16 @@
       <dependency>
         <groupId>io.github.qaechi</groupId>
         <artifactId>qaechi-client-spring-boot-starter</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+      </dependency>
+      <dependency>
+        <groupId>io.github.qaechi</groupId>
+        <artifactId>qaechi-outbox</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+      </dependency>
+      <dependency>
+        <groupId>io.github.qaechi</groupId>
+        <artifactId>qaechi-outbox-spring-boot-starter</artifactId>
         <version>1.0.0-SNAPSHOT</version>
       </dependency>
     </dependencies>

@@ -56,6 +56,8 @@
     <module>qaechi-contracts</module>
     <module>qaechi-client</module>
     <module>qaechi-client-spring-boot-starter</module>
+    <module>qaechi-outbox</module>
+    <module>qaechi-outbox-spring-boot-starter</module>
   </modules>
 
   <properties>
@@ -96,6 +98,11 @@
       <dependency>
         <groupId>io.github.qaechi</groupId>
         <artifactId>qaechi-client</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.github.qaechi</groupId>
+        <artifactId>qaechi-outbox</artifactId>
         <version>${project.version}</version>
       </dependency>
       <!-- Jackson 3, JUnit, Testcontainers, Spring: as Spring Boot manages them. -->

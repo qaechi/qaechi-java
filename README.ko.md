@@ -1,7 +1,8 @@
 # qaechi-java
 
 [qaechi](https://qaechi.github.io/ko/)용 Java 라이브러리입니다. 연동 계약을 record로 제공하고,
-qaechi-parser HTTP API 클라이언트와 그 클라이언트를 빈으로 등록하는 Spring Boot starter를 담고 있습니다.
+qaechi-parser HTTP API 클라이언트, 업무 데이터와 같은 커밋으로 파싱을 요청하는 transactional outbox, 그리고
+둘 각각의 Spring Boot starter를 담고 있습니다.
 
 [English](README.md) | [모듈 구성](https://qaechi.github.io/ko/modules/)
 
@@ -10,6 +11,8 @@ qaechi-parser HTTP API 클라이언트와 그 클라이언트를 빈으로 등�
 | `qaechi-contracts` | `jackson-annotations`만 | `JobRequest`, `JobMessage`, `ResultEvent`, `Extraction` 등 계약 v1 record, 토픽과 헤더 이름, `ErrorCodes`. Jackson 2와 Jackson 3 모두에서 동작합니다 |
 | `qaechi-client` | contracts, Jackson 3 | `QaechiClient`: 작업 제출, 완료 대기, 추출 결과 조회. JDK `HttpClient`를 HTTP/1.1로 사용합니다 |
 | `qaechi-client-spring-boot-starter` | client, Spring Boot 4 | `qaechi.parser.*` 속성으로 `QaechiClient` 빈을 등록합니다 |
+| `qaechi-outbox` | contracts, Jackson 3, JDBC | `Outbox.request(connection, request)`: 호출한 쪽의 트랜잭션 안에서 outbox 테이블에 INSERT 한 번. PostgreSQL과 MySQL을 지원합니다 |
+| `qaechi-outbox-spring-boot-starter` | outbox, Spring Boot 4 (spring-kafka 선택) | `@Transactional` 메서드에서 쓰는 `QaechiOutbox` 빈, 오래된 행 정리, `@QaechiResultListener` |
 | `qaechi-bom` | 없음 | 위 모듈들의 버전을 고정합니다 |
 
 Java 17 이상에서 동작합니다. 모든 모듈은 같은 버전을 쓰므로 BOM을 import해 함께 맞추십시오. 아직 Maven
@@ -97,6 +100,91 @@ Extraction result = qaechi.result(done.resultId());
 | `QaechiTimeoutException` | 작업 제한 시간이 지나도 실행 중 | 나중에 끝날 수 있으므로 `job(id)`로 다시 조회하십시오 |
 | `QaechiException` | parser에 연결할 수 없거나 응답이 JSON이 아님 | 위 세 예외의 상위 클래스 |
 
+## Outbox (Enterprise)
+
+주문, 청구, 계약처럼 파싱 요청이 사라지면 안 되는 업무에서는 업무 행과 같은 트랜잭션으로 요청을 기록하십시오.
+커밋된 행은 릴레이(Debezium)가 Kafka로 보내고 parser worker가 실행합니다. 트랜잭션이 롤백되면 요청도 남지 않습니다.
+
+```text
+업무 트랜잭션 ──INSERT──▶ qaechi_outbox ──Debezium──▶ qaechi.parse.jobs ──▶ qaechi-parser worker
+                                                                                  │
+@QaechiResultListener ◀───────────────── qaechi.parse.results ◀───────────────────┘
+```
+
+```xml
+<dependency>
+  <groupId>io.github.qaechi</groupId>
+  <artifactId>qaechi-outbox-spring-boot-starter</artifactId>
+</dependency>
+```
+
+```java
+@Service
+class ContractService {
+    private final ContractRepository contracts;
+    private final QaechiOutbox outbox;
+
+    ContractService(ContractRepository contracts, QaechiOutbox outbox) {
+        this.contracts = contracts;
+        this.outbox = outbox;
+    }
+
+    @Transactional
+    public void upload(Contract c) {
+        contracts.save(c);
+        c.setParseJobId(outbox.request(JobRequest.builder(c.getDocumentId(), c.getStoragePath(), "contract")
+                .field("party", FieldSpec.TEXT)
+                .field("amount", FieldSpec.NUMBER)
+                .build()));
+    }
+
+    // spring-kafka가 있을 때. 서비스마다 고유한 group ID가 필요합니다.
+    @QaechiResultListener(groupId = "contracts")
+    void onResult(ResultEvent event) {
+        contracts.findByParseJobId(event.jobId()).ifPresent(c -> c.markParsed(event.resultId(), event.status()));
+    }
+}
+```
+
+- `QaechiOutbox.request`는 트랜잭션 밖이나 읽기 전용 트랜잭션에서 호출하면 `IllegalTransactionStateException`을
+  던집니다. 트랜잭션의 연결에 일반 JDBC로 쓰므로 JPA, jOOQ, MyBatis, `JdbcClient` 모두에서 동작합니다.
+- 작업 ID(`qo-`와 UUID)는 커밋 전에 만들어집니다. 업무 행에 함께 저장하면 결과를 바로 연결할 수 있습니다. 전달은
+  최소 한 번(at-least-once)이며, worker는 이미 끝낸 작업 ID를 건너뜁니다. 리스너도 작업 ID 기준으로 갱신해 같은
+  이벤트가 다시 와도 결과가 바뀌지 않게 하십시오.
+- 테이블: PostgreSQL과 MySQL용 `CREATE TABLE` 문이 jar의 `db/qaechi-outbox/postgresql.sql`,
+  `db/qaechi-outbox/mysql.sql`에 있습니다. Flyway나 Liquibase 마이그레이션에 복사하거나
+  `qaechi.outbox.initialize-schema=always`로 설정하십시오.
+- 릴레이는 이 테이블에 대한 Debezium outbox EventRouter입니다. 설정은 qaechi-stack의 `enterprise` profile로
+  제공합니다.
+
+| 속성 | 기본값 | |
+|---|---|---|
+| `qaechi.outbox.table` | `qaechi_outbox` | `schema.name` 형식도 가능 |
+| `qaechi.outbox.topic` | `qaechi.parse.jobs` | 요청을 보낼 토픽(`aggregatetype`) |
+| `qaechi.outbox.job-id-prefix` | `qo-` | 서비스마다 다르게 지정하십시오(예: `qo-contracts-`) |
+| `qaechi.outbox.dialect` | 연결에서 판별 | `postgresql` 또는 `mysql` |
+| `qaechi.outbox.delete-after-insert` | `false` | INSERT 직후 같은 트랜잭션에서 삭제. 릴레이는 WAL에서 읽으므로 그대로 동작합니다 |
+| `qaechi.outbox.initialize-schema` | `never` | `always`면 기동 시 테이블 생성 |
+| `qaechi.outbox.purge.enabled` | `true` | 보관 기간이 지난 행 삭제 |
+| `qaechi.outbox.purge.retention` | `7d` | |
+| `qaechi.outbox.purge.interval` | `1h` | |
+| `qaechi.outbox.purge.batch-size` | `1000` | DELETE 한 번에 지우는 행 수 |
+| `qaechi.outbox.results.topic` | `qaechi.parse.results` | `@QaechiResultListener`의 토픽 |
+| `qaechi.outbox.results.own-only` | `true` | 이 애플리케이션의 접두어를 가진 작업 ID의 이벤트만 전달 |
+
+Micrometer가 있으면 `qaechi.outbox.requests`(토픽별)와 `qaechi.outbox.purged`를 집계합니다. Micrometer Tracing이
+있으면 현재 span의 `traceparent`를 저장하고, Debezium이 이를 Kafka 헤더로 옮겨 파싱 작업이 같은 trace에 이어집니다.
+
+Spring 없이 쓸 때는 자동 커밋을 끈 JDBC 연결에 `qaechi-outbox`를 쓰십시오.
+
+```java
+Outbox outbox = Outbox.builder().jobIdPrefix("qo-contracts-").build();
+connection.setAutoCommit(false);
+saveContract(connection, contract);
+String jobId = outbox.request(connection, request);
+connection.commit();
+```
+
 ## contracts만 쓰기
 
 Kafka에 작업을 직접 발행하거나 결과 이벤트를 직접 읽는 코드에는 `qaechi-contracts`만 있으면 됩니다.
@@ -140,8 +228,8 @@ python scripts/golden.py --verify-java
 ./mvnw verify -Prelease-artifacts   # sources, javadoc jar까지
 ```
 
-클라이언트의 컨테이너 테스트는 실제 parser 이미지(`pom.xml`의 `qaechi-parser.image`)를 기동하며, Docker가
-없는 환경에서는 건너뜁니다. 외부 라이브러리 버전은 `pom.xml`에 지정한 Spring Boot 릴리스(`spring-boot.version`)를
+컨테이너 테스트는 실제 parser 이미지(`pom.xml`의 `qaechi-parser.image`), PostgreSQL, MySQL, Kafka를 기동하며,
+Docker가 없는 환경에서는 건너뜁니다(CI에서는 건너뛰면 실패합니다). 외부 라이브러리 버전은 `pom.xml`에 지정한 Spring Boot 릴리스(`spring-boot.version`)를
 따릅니다. BOM은 qaechi 모듈만 고정하므로 나머지 버전은 애플리케이션의 Spring Boot BOM이 정합니다.
 
 ## 라이선스

@@ -1,7 +1,8 @@
 # qaechi-java
 
 Java libraries for [qaechi](https://qaechi.github.io/): the wire contract as records, a client for
-the qaechi-parser HTTP API, and a Spring Boot starter that gives you that client as a bean.
+the qaechi-parser HTTP API, a transactional outbox that requests parse jobs in the same commit as
+your own data, and Spring Boot starters for both.
 
 [한국어](README.ko.md) | [How the modules fit together](https://qaechi.github.io/modules/)
 
@@ -10,6 +11,8 @@ the qaechi-parser HTTP API, and a Spring Boot starter that gives you that client
 | `qaechi-contracts` | `jackson-annotations` only | `JobRequest`, `JobMessage`, `ResultEvent`, `Extraction` and the rest of contract v1 as records; topic and header names; `ErrorCodes`. Works with Jackson 2 and Jackson 3 |
 | `qaechi-client` | contracts, Jackson 3 | `QaechiClient`: submit a job, wait for it, read the extraction. JDK `HttpClient` on HTTP/1.1 |
 | `qaechi-client-spring-boot-starter` | client, Spring Boot 4 | A `QaechiClient` bean from `qaechi.parser.*` properties |
+| `qaechi-outbox` | contracts, Jackson 3, JDBC | `Outbox.request(connection, request)`: one INSERT into the outbox table, in your transaction. PostgreSQL and MySQL |
+| `qaechi-outbox-spring-boot-starter` | outbox, Spring Boot 4 (spring-kafka optional) | A `QaechiOutbox` bean for `@Transactional` methods, purge of old rows, `@QaechiResultListener` |
 | `qaechi-bom` | nothing | The versions of the modules above |
 
 Java 17 or later. Every module has the same version; import the BOM to keep them in step. Not yet on
@@ -97,6 +100,94 @@ mapper, so your application's JSON settings never change what goes to the parser
 | `QaechiTimeoutException` | The job is still running after the job timeout | It may still finish: look it up later with `job(id)` |
 | `QaechiException` | The parser cannot be reached, or the answer is not JSON | Base class of the three above |
 
+## Outbox (Enterprise)
+
+When a parse request must never be lost, for example for orders, invoices or contracts, write it
+in the same transaction as your own row. A relay (Debezium) sends the committed rows to Kafka, and
+the parser workers run them. If the transaction rolls back, there is no request either.
+
+```text
+your transaction ──INSERT──▶ qaechi_outbox ──Debezium──▶ qaechi.parse.jobs ──▶ qaechi-parser worker
+                                                                                     │
+your @QaechiResultListener ◀──────────────── qaechi.parse.results ◀──────────────────┘
+```
+
+```xml
+<dependency>
+  <groupId>io.github.qaechi</groupId>
+  <artifactId>qaechi-outbox-spring-boot-starter</artifactId>
+</dependency>
+```
+
+```java
+@Service
+class ContractService {
+    private final ContractRepository contracts;
+    private final QaechiOutbox outbox;
+
+    ContractService(ContractRepository contracts, QaechiOutbox outbox) {
+        this.contracts = contracts;
+        this.outbox = outbox;
+    }
+
+    @Transactional
+    public void upload(Contract c) {
+        contracts.save(c);
+        c.setParseJobId(outbox.request(JobRequest.builder(c.getDocumentId(), c.getStoragePath(), "contract")
+                .field("party", FieldSpec.TEXT)
+                .field("amount", FieldSpec.NUMBER)
+                .build()));
+    }
+
+    // With spring-kafka. Every service needs its own group ID.
+    @QaechiResultListener(groupId = "contracts")
+    void onResult(ResultEvent event) {
+        contracts.findByParseJobId(event.jobId()).ifPresent(c -> c.markParsed(event.resultId(), event.status()));
+    }
+}
+```
+
+- `QaechiOutbox.request` throws `IllegalTransactionStateException` outside a transaction or in a
+  read-only one. It writes with plain JDBC on the transaction's connection, so JPA, jOOQ, MyBatis
+  and `JdbcClient` all work.
+- The job ID is made before the commit (`qo-` and a UUID): keep it with your row to find the result.
+  Delivery is at least once; a worker skips a job ID it has already finished, and your listener
+  should update by job ID so a repeated event changes nothing.
+- The table: `CREATE TABLE` statements for PostgreSQL and MySQL are in the jar at
+  `db/qaechi-outbox/postgresql.sql` and `db/qaechi-outbox/mysql.sql`. Copy them into your Flyway or
+  Liquibase migration, or set `qaechi.outbox.initialize-schema=always`.
+- The relay is a Debezium outbox EventRouter on that table; its setup comes with the qaechi-stack
+  `enterprise` profile.
+
+| Property | Default | |
+|---|---|---|
+| `qaechi.outbox.table` | `qaechi_outbox` | Optionally `schema.name` |
+| `qaechi.outbox.topic` | `qaechi.parse.jobs` | Where requests are routed (`aggregatetype`) |
+| `qaechi.outbox.job-id-prefix` | `qo-` | Give each service its own, for example `qo-contracts-` |
+| `qaechi.outbox.dialect` | from the connection | `postgresql` or `mysql` |
+| `qaechi.outbox.delete-after-insert` | `false` | Delete each row right after the INSERT; the relay still reads it from the write-ahead log |
+| `qaechi.outbox.initialize-schema` | `never` | `always` creates the table at startup |
+| `qaechi.outbox.purge.enabled` | `true` | Delete rows older than the retention |
+| `qaechi.outbox.purge.retention` | `7d` | |
+| `qaechi.outbox.purge.interval` | `1h` | |
+| `qaechi.outbox.purge.batch-size` | `1000` | Rows per DELETE |
+| `qaechi.outbox.results.topic` | `qaechi.parse.results` | Topic of `@QaechiResultListener` |
+| `qaechi.outbox.results.own-only` | `true` | Only events for job IDs with this application's prefix |
+
+With Micrometer the starter counts `qaechi.outbox.requests` (by topic) and `qaechi.outbox.purged`.
+With Micrometer Tracing it stores the current span's `traceparent`, which Debezium moves to a Kafka
+header, so the parse job joins your trace.
+
+Without Spring, use `qaechi-outbox` on a JDBC connection with auto-commit off:
+
+```java
+Outbox outbox = Outbox.builder().jobIdPrefix("qo-contracts-").build();
+connection.setAutoCommit(false);
+saveContract(connection, contract);
+String jobId = outbox.request(connection, request);
+connection.commit();
+```
+
 ## Contracts only
 
 `qaechi-contracts` is for code that publishes jobs to Kafka or reads result events itself:
@@ -140,8 +231,8 @@ python scripts/golden.py --verify-java
 ./mvnw verify -Prelease-artifacts   # also the sources and javadoc jars
 ```
 
-The client's container test runs the real parser image (`qaechi-parser.image` in `pom.xml`) and is
-skipped where Docker is not available. Third-party versions are those of the Spring Boot release
+The container tests run the real parser image (`qaechi-parser.image` in `pom.xml`), PostgreSQL,
+MySQL and Kafka, and are skipped where Docker is not available (CI fails if they were skipped). Third-party versions are those of the Spring Boot release
 in `pom.xml` (`spring-boot.version`); the BOM pins only qaechi modules, so your own Spring Boot BOM
 keeps deciding the rest.
 

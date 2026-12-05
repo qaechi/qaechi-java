@@ -1,0 +1,2 @@
+io.github.qaechi.outbox.autoconfigure.QaechiOutboxAutoConfiguration
+io.github.qaechi.outbox.autoconfigure.QaechiResultListenerAutoConfiguration
