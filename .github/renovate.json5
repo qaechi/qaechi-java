@@ -1,0 +1,54 @@
+// Renovate (Mend app) keeps the build current. Third-party library versions come from the Spring
+// Boot release in the root pom.xml (spring-boot.version) and have no version of their own here,
+// so an application on that Boot line never gets a version it does not already have. Renovate
+// updates Boot patch releases, the Maven plugins, the parser image of the container test and the
+// pinned Python contracts.
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: ["config:recommended"],
+  timezone: "Asia/Seoul",
+  schedule: ["before 9am on monday"],
+  semanticCommits: "enabled",
+  semanticCommitType: "chore",
+  labels: ["dependencies"],
+  // Wait three days after a release so broken versions are usually withdrawn first.
+  minimumReleaseAge: "3 days",
+  osvVulnerabilityAlerts: true,
+  vulnerabilityAlerts: {
+    labels: ["security"],
+    schedule: ["at any time"],
+    minimumReleaseAge: null,
+  },
+  customManagers: [
+    {
+      customType: "regex",
+      description: "The parser image of the client's container test",
+      managerFilePatterns: ["/^pom\\.xml$/"],
+      matchStrings: ["<qaechi-parser\\.image>(?<depName>[^:<]+):(?<currentValue>[^<]+)</qaechi-parser\\.image>"],
+      datasourceTemplate: "docker",
+      versioningTemplate: "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$",
+    },
+    {
+      customType: "regex",
+      description: "The Python contracts the goldens are written by",
+      managerFilePatterns: ["/contracts-python\\.version$/"],
+      matchStrings: ["^(?<currentValue>\\S+)"],
+      depNameTemplate: "qaechi-contracts",
+      datasourceTemplate: "pypi",
+    },
+  ],
+  packageRules: [
+    {
+      // Spring Boot decides the third-party versions; minor and major Boot updates are a choice
+      // of baseline, made by hand.
+      matchPackageNames: ["org.springframework.boot:spring-boot-dependencies"],
+      matchUpdateTypes: ["minor", "major"],
+      enabled: false,
+    },
+    {
+      // Our own: no waiting period. A new qaechi-contracts needs `python scripts/golden.py`.
+      matchPackageNames: ["qaechi-contracts", "ghcr.io/qaechi/parser"],
+      minimumReleaseAge: null,
+    },
+  ],
+}

@@ -1,0 +1,18 @@
+{
+  "specVersion": "1",
+  "jobId": "j-4",
+  "documentId": "d",
+  "docType": "memo",
+  "status": "failed",
+  "resultId": null,
+  "route": null,
+  "groundedness": null,
+  "error": "new kind of failure",
+  "errorCode": "quota_exhausted",
+  "runId": null,
+  "attempts": 3,
+  "finishedAt": null,
+  "addedLater": {
+    "x": 1
+  }
+}

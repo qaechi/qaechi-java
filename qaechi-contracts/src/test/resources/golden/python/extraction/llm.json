@@ -1,0 +1,117 @@
+{
+  "id": "r-7",
+  "jobId": "j-1",
+  "documentId": "inv-42",
+  "docType": "invoice",
+  "route": "llm",
+  "parser": null,
+  "parserVersion": null,
+  "fields": {
+    "vendor": {
+      "value": "ACME 주식회사",
+      "confidence": 0.97,
+      "provenance": {
+        "documentId": "inv-42",
+        "chunkId": 0,
+        "page": 1,
+        "quote": "ACME 주식회사"
+      }
+    },
+    "po": {
+      "value": "PO-7",
+      "confidence": 0.8,
+      "provenance": {
+        "documentId": "inv-42",
+        "chunkId": null,
+        "page": 1,
+        "quote": "PO 7"
+      }
+    },
+    "amount": {
+      "value": 1200.5,
+      "confidence": 0.9,
+      "provenance": {
+        "documentId": "inv-42",
+        "chunkId": 3,
+        "page": 2,
+        "quote": "1,200.50"
+      }
+    },
+    "qty": {
+      "value": 3,
+      "confidence": 0.6,
+      "provenance": {
+        "documentId": "inv-42",
+        "chunkId": null,
+        "page": null,
+        "quote": "3 ea"
+      }
+    },
+    "issued": {
+      "value": null,
+      "confidence": 0.0,
+      "provenance": null
+    }
+  },
+  "lines": [
+    {
+      "label": "Design",
+      "amount": {
+        "value": 1000.0,
+        "confidence": 0.9,
+        "provenance": {
+          "documentId": "inv-42",
+          "chunkId": null,
+          "page": 2,
+          "quote": "1,000.00"
+        }
+      }
+    },
+    {
+      "label": "Hosting",
+      "amount": {
+        "value": 200.5,
+        "confidence": 0.85,
+        "provenance": {
+          "documentId": "inv-42",
+          "chunkId": null,
+          "page": 2,
+          "quote": "200.50"
+        }
+      }
+    }
+  ],
+  "total": {
+    "value": 1200.5,
+    "confidence": 0.9,
+    "provenance": {
+      "documentId": "inv-42",
+      "chunkId": null,
+      "page": 2,
+      "quote": "1,200.50"
+    }
+  },
+  "groundedness": "no",
+  "quoteCheck": {
+    "checked": 6,
+    "notInSource": [
+      "fields.po"
+    ]
+  },
+  "stub": false,
+  "notes": [
+    "po quote differs"
+  ],
+  "payload": {
+    "pages": 2,
+    "ocr": {
+      "engine": "x",
+      "dpi": 300
+    },
+    "tags": [
+      "a",
+      null
+    ]
+  },
+  "createdAt": "2026-11-30T09:15:02.123456Z"
+}

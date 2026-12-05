@@ -1,0 +1,15 @@
+{
+  "specVersion": "1",
+  "jobId": "j-3",
+  "documentId": "d",
+  "docType": "memo",
+  "status": "failed",
+  "resultId": null,
+  "route": null,
+  "groundedness": null,
+  "error": "source not found: a.pdf",
+  "errorCode": "source_not_found",
+  "runId": null,
+  "attempts": 1,
+  "finishedAt": "2026-11-30T09:15:02.123456Z"
+}

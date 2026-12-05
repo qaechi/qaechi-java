@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Bytecode is Java 17 on every JDK; 17 is Spring Boot 4's baseline, 25 the newest LTS.
+  # The sources and javadoc jars are built on every change so a javadoc error never waits for
+  # the release. The parser container test runs here (Docker is on the runner).
+  build:
+    name: build (JDK ${{ matrix.java }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        java: ["17", "21", "25"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+          cache: maven
+      - run: ./mvnw -B -ntp verify -Prelease-artifacts
+      - name: The parser container test ran
+        run: |
+          report=qaechi-client/target/surefire-reports/TEST-io.github.qaechi.client.QaechiParserContainerTest.xml
+          grep -q 'skipped="0"' "$report" || { echo "::error::QaechiParserContainerTest was skipped"; exit 1; }
+      - if: matrix.java == '21'
+        uses: actions/upload-artifact@v6
+        with:
+          name: contract-out
+          path: qaechi-contracts/target/contract-out
+          retention-days: 7
+
+  # Both directions against the Python models of the pinned qaechi-contracts release:
+  # the committed goldens and schemas are what that release writes, and what Java wrote is valid
+  # for its JSON Schemas and reads back the same in Python.
+  contracts:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install the pinned qaechi-contracts
+        run: |
+          version=$(tr -d '[:space:]' < qaechi-contracts/src/test/resources/contracts-python.version)
+          pip install "qaechi-contracts==${version}" jsonschema
+      - run: python scripts/golden.py --check
+      - uses: actions/download-artifact@v7
+        with:
+          name: contract-out
+          path: contract-out
+      - run: python scripts/golden.py --verify-java contract-out
+      - run: python scripts/check_bom.py

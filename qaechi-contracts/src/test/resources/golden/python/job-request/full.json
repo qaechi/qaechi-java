@@ -1,0 +1,36 @@
+{
+  "documentId": "inv-42",
+  "source": "2026/11/inv-42.pdf",
+  "docType": "invoice",
+  "fields": [
+    {
+      "name": "vendor",
+      "kind": "text",
+      "description": ""
+    },
+    {
+      "name": "po",
+      "kind": "text",
+      "description": "purchase order"
+    },
+    {
+      "name": "amount",
+      "kind": "number",
+      "description": ""
+    },
+    {
+      "name": "issued",
+      "kind": "date",
+      "description": ""
+    },
+    {
+      "name": "qty",
+      "kind": "integer",
+      "description": ""
+    }
+  ],
+  "lines": true,
+  "period": "2026-11",
+  "sourceKind": "scan",
+  "requestedBy": "erp"
+}

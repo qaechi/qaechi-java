@@ -1,0 +1,16 @@
+{
+  "specVersion": "1",
+  "jobId": "qb-nightly-1-a1",
+  "request": {
+    "documentId": "d",
+    "source": "a.pdf",
+    "docType": "memo",
+    "fields": [],
+    "lines": false,
+    "period": null,
+    "sourceKind": null,
+    "requestedBy": null
+  },
+  "runId": "nightly",
+  "priority": "low"
+}

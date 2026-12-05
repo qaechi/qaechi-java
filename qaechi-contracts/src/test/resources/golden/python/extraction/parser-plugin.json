@@ -1,0 +1,32 @@
+{
+  "id": "r-8",
+  "jobId": "j-2",
+  "documentId": "bank-1",
+  "docType": "statement",
+  "route": "parser",
+  "parser": "csv-statement",
+  "parserVersion": "0.4.1",
+  "fields": {
+    "balance": {
+      "value": -12.75,
+      "confidence": 1.0,
+      "provenance": {
+        "documentId": "inv-42",
+        "chunkId": null,
+        "page": null,
+        "quote": "-12.75"
+      }
+    }
+  },
+  "lines": [],
+  "total": null,
+  "groundedness": "yes",
+  "quoteCheck": {
+    "checked": 1,
+    "notInSource": []
+  },
+  "stub": false,
+  "notes": [],
+  "payload": {},
+  "createdAt": "2026-11-30T09:15:02.123456Z"
+}
