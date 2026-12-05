@@ -103,10 +103,10 @@ Extraction result = qaechi.result(done.resultId());
 ## Outbox (Enterprise)
 
 주문, 청구, 계약처럼 파싱 요청이 사라지면 안 되는 업무에서는 업무 행과 같은 트랜잭션으로 요청을 기록하십시오.
-커밋된 행은 릴레이(Debezium)가 Kafka로 보내고 parser worker가 실행합니다. 트랜잭션이 롤백되면 요청도 남지 않습니다.
+커밋된 행은 CDC relay가 Kafka로 보내고 parser worker가 실행합니다. 트랜잭션이 롤백되면 요청도 남지 않습니다.
 
 ```text
-업무 트랜잭션 ──INSERT──▶ qaechi_outbox ──Debezium──▶ qaechi.parse.jobs ──▶ qaechi-parser worker
+업무 트랜잭션 ──INSERT──▶ qaechi_outbox ──CDC relay─▶ qaechi.parse.jobs ──▶ qaechi-parser worker
                                                                                   │
 @QaechiResultListener ◀───────────────── qaechi.parse.results ◀───────────────────┘
 ```
@@ -154,8 +154,8 @@ class ContractService {
 - 테이블: PostgreSQL과 MySQL용 `CREATE TABLE` 문이 jar의 `db/qaechi-outbox/postgresql.sql`,
   `db/qaechi-outbox/mysql.sql`에 있습니다. Flyway나 Liquibase 마이그레이션에 복사하거나
   `qaechi.outbox.initialize-schema=always`로 설정하십시오.
-- 릴레이는 이 테이블에 대한 Debezium outbox EventRouter입니다. 설정은 qaechi-stack의 `enterprise` profile로
-  제공합니다.
+- 이 테이블에 CDC relay를 붙여 행을 Kafka로 보냅니다. 고객사 환경에 맞춘 구성과 운영은
+  [엔터프라이즈 구축](https://qaechi.github.io/ko/enterprise/)에서 함께 진행합니다.
 
 | 속성 | 기본값 | |
 |---|---|---|
@@ -173,7 +173,7 @@ class ContractService {
 | `qaechi.outbox.results.own-only` | `true` | 이 애플리케이션의 접두어를 가진 작업 ID의 이벤트만 전달 |
 
 Micrometer가 있으면 `qaechi.outbox.requests`(토픽별)와 `qaechi.outbox.purged`를 집계합니다. Micrometer Tracing이
-있으면 현재 span의 `traceparent`를 저장하고, Debezium이 이를 Kafka 헤더로 옮겨 파싱 작업이 같은 trace에 이어집니다.
+있으면 현재 span의 `traceparent`를 저장하고, relay가 이를 Kafka 헤더로 옮겨 파싱 작업이 같은 trace에 이어집니다.
 
 Spring 없이 쓸 때는 자동 커밋을 끈 JDBC 연결에 `qaechi-outbox`를 쓰십시오.
 

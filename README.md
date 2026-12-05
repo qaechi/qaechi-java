@@ -103,11 +103,11 @@ mapper, so your application's JSON settings never change what goes to the parser
 ## Outbox (Enterprise)
 
 When a parse request must never be lost, for example for orders, invoices or contracts, write it
-in the same transaction as your own row. A relay (Debezium) sends the committed rows to Kafka, and
+in the same transaction as your own row. A CDC relay sends the committed rows to Kafka, and
 the parser workers run them. If the transaction rolls back, there is no request either.
 
 ```text
-your transaction ──INSERT──▶ qaechi_outbox ──Debezium──▶ qaechi.parse.jobs ──▶ qaechi-parser worker
+your transaction ──INSERT──▶ qaechi_outbox ──CDC relay─▶ qaechi.parse.jobs ──▶ qaechi-parser worker
                                                                                      │
 your @QaechiResultListener ◀──────────────── qaechi.parse.results ◀──────────────────┘
 ```
@@ -156,8 +156,8 @@ class ContractService {
 - The table: `CREATE TABLE` statements for PostgreSQL and MySQL are in the jar at
   `db/qaechi-outbox/postgresql.sql` and `db/qaechi-outbox/mysql.sql`. Copy them into your Flyway or
   Liquibase migration, or set `qaechi.outbox.initialize-schema=always`.
-- The relay is a Debezium outbox EventRouter on that table; its setup comes with the qaechi-stack
-  `enterprise` profile.
+- A CDC relay on that table carries the rows to Kafka. Setting it up and running it in your
+  environment is part of an [enterprise build](https://qaechi.github.io/enterprise/).
 
 | Property | Default | |
 |---|---|---|
@@ -175,7 +175,7 @@ class ContractService {
 | `qaechi.outbox.results.own-only` | `true` | Only events for job IDs with this application's prefix |
 
 With Micrometer the starter counts `qaechi.outbox.requests` (by topic) and `qaechi.outbox.purged`.
-With Micrometer Tracing it stores the current span's `traceparent`, which Debezium moves to a Kafka
+With Micrometer Tracing it stores the current span's `traceparent`, which the relay moves to a Kafka
 header, so the parse job joins your trace.
 
 Without Spring, use `qaechi-outbox` on a JDBC connection with auto-commit off:
