@@ -46,6 +46,12 @@
       enabled: false,
     },
     {
+      // The modules of this repository (pinned in qaechi-bom/pom.xml): release-please sets
+      // their versions, never Renovate.
+      matchPackageNames: ["/^io\\.github\\.qaechi:/"],
+      enabled: false,
+    },
+    {
       // Our own: no waiting period. A new qaechi-contracts needs `python scripts/golden.py`.
       matchPackageNames: ["qaechi-contracts", "ghcr.io/qaechi/parser"],
       minimumReleaseAge: null,
