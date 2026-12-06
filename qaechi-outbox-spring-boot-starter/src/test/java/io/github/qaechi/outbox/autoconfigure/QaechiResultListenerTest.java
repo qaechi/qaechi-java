@@ -53,12 +53,29 @@ class QaechiResultListenerTest {
                     ConcurrentKafkaListenerContainerFactory<?, ?> factory = ctx.getBean(
                             QaechiResultListener.CONTAINER_FACTORY, ConcurrentKafkaListenerContainerFactory.class);
                     Map<String, Object> config = factory.getConsumerFactory().getConfigurationProperties();
-                    assertThat(config).containsEntry(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, "kafka:9092");
+                    assertThat(config).containsEntry(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, "kafka:9092")
+                            .containsEntry(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
                 });
         new ApplicationContextRunner()
                 .withConfiguration(AutoConfigurations.of(QaechiResultListenerAutoConfiguration.class))
                 .run(ctx -> assertThat(ctx).hasNotFailed()
                         .doesNotHaveBean(QaechiResultListener.CONTAINER_FACTORY));
+    }
+
+    @Test
+    void anOffsetResetOfTheApplicationWins() {
+        ConsumerFactory<String, String> boots = new DefaultKafkaConsumerFactory<>(Map.of(
+                ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, "kafka:9092",
+                ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "latest"));
+        new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(QaechiResultListenerAutoConfiguration.class))
+                .withBean(ConsumerFactory.class, () -> boots)
+                .run(ctx -> {
+                    ConcurrentKafkaListenerContainerFactory<?, ?> factory = ctx.getBean(
+                            QaechiResultListener.CONTAINER_FACTORY, ConcurrentKafkaListenerContainerFactory.class);
+                    assertThat(factory.getConsumerFactory().getConfigurationProperties())
+                            .containsEntry(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "latest");
+                });
     }
 
     @Test
