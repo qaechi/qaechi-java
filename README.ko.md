@@ -15,8 +15,9 @@ qaechi-parser HTTP API 클라이언트, 업무 데이터와 같은 커밋으로 
 | `qaechi-outbox-spring-boot-starter` | outbox, Spring Boot 4 (spring-kafka 선택) | `@Transactional` 메서드에서 쓰는 `QaechiOutbox` 빈, 오래된 행 정리, `@QaechiResultListener` |
 | `qaechi-bom` | 없음 | 위 모듈들의 버전을 고정합니다 |
 
-Java 17 이상에서 동작합니다. 모든 모듈은 같은 버전을 쓰므로 BOM을 import해 함께 맞추십시오. 아직 Maven
-Central에는 배포되지 않았으며 첫 릴리스는 1.0.0입니다.
+Java 17 이상에서 동작합니다. 모든 모듈은 같은 버전을 쓰므로 BOM을 import해 함께 맞추십시오. 1.0.0부터
+[Maven Central](https://central.sonatype.com/namespace/io.github.qaechi)에 배포되며, 릴리스 절차는
+[RELEASING.ko.md](RELEASING.ko.md)에 있습니다.
 
 ## Spring Boot
 

@@ -15,8 +15,9 @@ your own data, and Spring Boot starters for both.
 | `qaechi-outbox-spring-boot-starter` | outbox, Spring Boot 4 (spring-kafka optional) | A `QaechiOutbox` bean for `@Transactional` methods, purge of old rows, `@QaechiResultListener` |
 | `qaechi-bom` | nothing | The versions of the modules above |
 
-Java 17 or later. Every module has the same version; import the BOM to keep them in step. Not yet on
-Maven Central: the first release is 1.0.0.
+Java 17 or later. Every module has the same version; import the BOM to keep them in step. On
+[Maven Central](https://central.sonatype.com/namespace/io.github.qaechi) since 1.0.0; how releases are
+made is in [RELEASING.md](RELEASING.md).
 
 ## Spring Boot
 
