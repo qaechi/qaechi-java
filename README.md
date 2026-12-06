@@ -154,6 +154,9 @@ class ContractService {
 - The job ID is made before the commit (`qo-` and a UUID): keep it with your row to find the result.
   Delivery is at least once; a worker skips a job ID it has already finished, and your listener
   should update by job ID so a repeated event changes nothing.
+- A new listener group starts at the earliest result, so results published before the listener
+  first joined (a first deploy, a fast first job) are not skipped. Your own
+  `spring.kafka.consumer.auto-offset-reset` takes precedence.
 - The table: `CREATE TABLE` statements for PostgreSQL and MySQL are in the jar at
   `db/qaechi-outbox/postgresql.sql` and `db/qaechi-outbox/mysql.sql`. Copy them into your Flyway or
   Liquibase migration, or set `qaechi.outbox.initialize-schema=always`.

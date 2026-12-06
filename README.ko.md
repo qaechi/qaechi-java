@@ -152,6 +152,8 @@ class ContractService {
 - 작업 ID(`qo-`와 UUID)는 커밋 전에 만들어집니다. 업무 행에 함께 저장하면 결과를 바로 연결할 수 있습니다. 전달은
   최소 한 번(at-least-once)이며, worker는 이미 끝낸 작업 ID를 건너뜁니다. 리스너도 작업 ID 기준으로 갱신해 같은
   이벤트가 다시 와도 결과가 바뀌지 않게 하십시오.
+- 새 리스너 그룹은 가장 오래된 결과부터 읽습니다. 리스너가 그룹에 처음 합류하기 전에 발행된 결과(첫 배포, 빨리 끝난
+  첫 작업)도 놓치지 않습니다. `spring.kafka.consumer.auto-offset-reset`을 직접 지정하면 그 값이 우선합니다.
 - 테이블: PostgreSQL과 MySQL용 `CREATE TABLE` 문이 jar의 `db/qaechi-outbox/postgresql.sql`,
   `db/qaechi-outbox/mysql.sql`에 있습니다. Flyway나 Liquibase 마이그레이션에 복사하거나
   `qaechi.outbox.initialize-schema=always`로 설정하십시오.

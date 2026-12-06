@@ -64,7 +64,6 @@ class OutboxIntegrationTest {
                         "spring.datasource.username=" + POSTGRES.getUsername(),
                         "spring.datasource.password=" + POSTGRES.getPassword(),
                         "spring.kafka.bootstrap-servers=" + KAFKA.getBootstrapServers(),
-                        "spring.kafka.consumer.auto-offset-reset=earliest",
                         "qaechi.outbox.initialize-schema=always",
                         "qaechi.outbox.job-id-prefix=qo-contracts-");
     }

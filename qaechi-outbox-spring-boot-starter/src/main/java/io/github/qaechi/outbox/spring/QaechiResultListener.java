@@ -23,6 +23,8 @@ import org.springframework.kafka.annotation.KafkaListener;
  * ({@code qaechi.outbox.results.own-only=true}) only events for job IDs with this application's
  * prefix ({@code qaechi.outbox.job-id-prefix}) reach the method; give each service its own prefix.
  * Events arrive at least once: make the method idempotent, for example by updating by job ID.
+ * A new group starts at the earliest offset (unless {@code spring.kafka.consumer.auto-offset-reset}
+ * is set), so results published before the listener first joined are not skipped.
  * Values that are not result events are logged and skipped.
  */
 @Target({ElementType.METHOD, ElementType.ANNOTATION_TYPE})

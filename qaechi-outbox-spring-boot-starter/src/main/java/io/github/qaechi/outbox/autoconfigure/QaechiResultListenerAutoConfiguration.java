@@ -26,6 +26,11 @@ import org.springframework.kafka.support.serializer.ErrorHandlingDeserializer;
  * The listener container factory of {@link QaechiResultListener}: the consumer settings of
  * Spring Boot's consumer factory ({@code spring.kafka.*}, connection details, SSL), values read as {@link ResultEvent}, and, with
  * {@code qaechi.outbox.results.own-only}, only events for this application's job IDs.
+ *
+ * <p>A new consumer group starts at the earliest offset unless {@code auto.offset.reset} is set
+ * ({@code spring.kafka.consumer.auto-offset-reset}): with Kafka's {@code latest}, a result published
+ * before the listener first joins its group (a first deploy, a fast first job) would be skipped.
+ * Replays are safe, since events arrive at least once anyway and the listener only gets its own.
  */
 @AutoConfiguration(after = {KafkaAutoConfiguration.class, QaechiOutboxAutoConfiguration.class})
 @ConditionalOnClass(ConcurrentKafkaListenerContainerFactory.class)
@@ -52,6 +57,7 @@ public class QaechiResultListenerAutoConfiguration {
         Map<String, Object> config = new HashMap<>(consumers.getConfigurationProperties());
         config.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
         config.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, ErrorHandlingDeserializer.class);
+        config.putIfAbsent(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
         DefaultKafkaConsumerFactory<String, ResultEvent> events = new DefaultKafkaConsumerFactory<>(config,
                 new StringDeserializer(), new ErrorHandlingDeserializer<>(new ResultEventDeserializer()));
         ConcurrentKafkaListenerContainerFactory<String, ResultEvent> factory =
