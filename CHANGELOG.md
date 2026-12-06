@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.2](https://github.com/qaechi/qaechi-java/compare/v1.0.1...v1.0.2) (2026-12-06)
+
+
+### Bug Fixes
+
+* start a new result listener group at the earliest offset unless the application sets one ([f56b47b](https://github.com/qaechi/qaechi-java/commit/f56b47b5d8cd676c51777bf6f9f20687809650be))
+* start a new result listener group at the earliest offset unless the application sets one ([0280ad9](https://github.com/qaechi/qaechi-java/commit/0280ad90747dd7ebd8bcf6f4fb75233489e75a2d))
+
 ## [1.0.1](https://github.com/qaechi/qaechi-java/compare/v1.0.0...v1.0.1) (2026-12-06)
 
 
