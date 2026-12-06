@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.1](https://github.com/qaechi/qaechi-java/compare/v1.0.0...v1.0.1) (2026-12-06)
+
+
+### Documentation
+
+* note that the modules are on Maven Central since 1.0.0 ([a4551c1](https://github.com/qaechi/qaechi-java/commit/a4551c14dd9bab6fdcbb463903dac84db7c0a708))
+* note that the modules are on Maven Central since 1.0.0 ([d8dfae9](https://github.com/qaechi/qaechi-java/commit/d8dfae992ab8c0c291d6501a8b72224ef6232155))
+
 ## 1.0.0 (2026-12-05)
 
 
