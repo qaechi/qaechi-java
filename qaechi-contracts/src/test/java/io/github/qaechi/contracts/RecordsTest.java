@@ -146,4 +146,14 @@ class RecordsTest {
                 {"specVersion": "2", "jobId": "j", "request": {"documentId": "d", "source": "a", "docType": "t"}}""",
                 JobMessage.class));
     }
+
+    @Test
+    void webDocumentFieldsHaveLimitsAndOldConstructorsStay() {
+        assertEquals(null, new Provenance("d", null, 1, "q").locator());
+        assertEquals("#a", new Provenance("d", null, 1, "q", "#a").locator());
+        assertThrows(IllegalArgumentException.class, () -> new Provenance("d", null, null, "q", "#".repeat(501)));
+        assertEquals(null, new JobRequest("d", "a", "t", null, false, null, null, null).sourceUrl());
+        assertThrows(IllegalArgumentException.class,
+                () -> JobRequest.builder("d", "a", "t").sourceUrl("h".repeat(2001)).build());
+    }
 }

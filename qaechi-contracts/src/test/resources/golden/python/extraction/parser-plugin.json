@@ -14,7 +14,8 @@
         "documentId": "inv-42",
         "chunkId": null,
         "page": null,
-        "quote": "-12.75"
+        "quote": "-12.75",
+        "locator": null
       }
     }
   },
@@ -28,5 +29,6 @@
   "stub": false,
   "notes": [],
   "payload": {},
-  "createdAt": "2026-11-30T09:15:02.123456Z"
+  "createdAt": "2026-11-30T09:15:02.123456Z",
+  "sourceUrl": null
 }

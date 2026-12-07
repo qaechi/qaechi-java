@@ -37,9 +37,12 @@ def cases() -> dict[str, dict[str, object]]:
                               FieldSpec(name="qty", kind="integer")],
                       lines=True, period="2026-11", source_kind="scan", requested_by="erp")
     minimal = JobRequest(document_id="d", source="a.pdf", doc_type="memo")
+    web = JobRequest(document_id="notice-7", source="crawl/www.example.org/3f2a.html", doc_type="notice",
+                     source_kind="www.example.org", source_url="https://www.example.org/notice/view?id=7")
 
-    def fv(value, confidence, quote=None, page=None, chunk=None):
-        prov = None if quote is None else Provenance(document_id="inv-42", chunk_id=chunk, page=page, quote=quote)
+    def fv(value, confidence, quote=None, page=None, chunk=None, locator=None):
+        prov = None if quote is None else Provenance(document_id="inv-42", chunk_id=chunk, page=page, quote=quote,
+                                                      locator=locator)
         return FieldValue(value=value, confidence=confidence, provenance=prov)
 
     parsed = Extraction(
@@ -59,6 +62,14 @@ def cases() -> dict[str, dict[str, object]]:
                         parser="csv-statement", parser_version="0.4.1", groundedness="yes",
                         fields={"balance": fv(-12.75, 1.0, "-12.75")},
                         quote_check=QuoteCheck(checked=1), created_at=at)
+    html = Extraction(id="r-10", job_id="j-5", document_id="notice-7", doc_type="notice", route="llm",
+                      fields={"deadline": fv("2027-01-31", 0.92, "2027-01-31까지", page=2, chunk=1,
+                                             locator="#apply"),
+                              "office": fv("지역경제과", 0.9, "담당 부서: 지역경제과", page=1, chunk=0,
+                                           locator="body > div:nth-of-type(2) > h2")},
+                      groundedness="yes", quote_check=QuoteCheck(checked=2),
+                      payload={"structuredData": [{"@type": "GovernmentService", "name": "보조금"}]},
+                      source_url="https://www.example.org/notice/view?id=7", created_at=at)
     stub = Extraction(id="r-9", document_id="d", doc_type="memo", route="stub", stub=True,
                       notes=["no source configured"], created_at=at)
 
@@ -70,11 +81,11 @@ def cases() -> dict[str, dict[str, object]]:
                         error_code="quota_exhausted", attempts=3)
 
     return {
-        "job-request": {"full": full, "minimal": minimal},
+        "job-request": {"full": full, "minimal": minimal, "web": web},
         "job-message": {"single": JobMessage(job_id="j-1", request=full),
                         "batch-run": JobMessage(job_id="qb-nightly-1-a1", request=minimal, run_id="nightly")},
         "result-event": {"succeeded": done, "failed": failed, "unknown-error-code": later},
-        "extraction": {"llm": parsed, "parser-plugin": plugin, "stub": stub},
+        "extraction": {"llm": parsed, "parser-plugin": plugin, "stub": stub, "html": html},
     }
 
 

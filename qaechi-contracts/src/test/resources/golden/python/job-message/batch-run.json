@@ -9,7 +9,8 @@
     "lines": false,
     "period": null,
     "sourceKind": null,
-    "requestedBy": null
+    "requestedBy": null,
+    "sourceUrl": null
   },
   "runId": "nightly",
   "priority": "low"

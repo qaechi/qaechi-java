@@ -43,12 +43,22 @@ class JavaOutputTest {
                 fields, List.of(new LineItem("Design", new FieldValue(1000.0, 0.9, p))),
                 new FieldValue(1200.5, 0.9, p), Extraction.GROUNDED_NO, new QuoteCheck(4, List.of("fields.qty")),
                 false, List.of("note"), Map.of("pages", 2), AT);
+        JobRequest web = JobRequest.builder("notice-7", "crawl/www.example.org/3f2a.html", "notice")
+                .sourceKind("www.example.org").sourceUrl("https://www.example.org/notice/view?id=7").build();
+        Map<String, FieldValue> htmlFields = new LinkedHashMap<>();
+        htmlFields.put("deadline", new FieldValue("2027-01-31", 0.92,
+                new Provenance("notice-7", 1, 2, "2027-01-31까지", "#apply")));
+        Extraction html = new Extraction("r-10", "j-5", "notice-7", "notice", Extraction.ROUTE_LLM, null, null,
+                htmlFields, null, null, Extraction.GROUNDED_YES, new QuoteCheck(1, List.of()), false, null,
+                Map.of("structuredData", List.of(Map.of("@type", "GovernmentService"))), AT,
+                web.sourceUrl());
         Extraction stub = new Extraction("r-9", null, "d", "memo", Extraction.ROUTE_STUB, null, null, null, null,
                 null, null, null, true, null, null, AT);
 
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("job-request/full", request);
         out.put("job-request/minimal", minimal);
+        out.put("job-request/web", web);
         out.put("job-message/single", JobMessage.of("j-1", request));
         out.put("job-message/batch-run", JobMessage.of("qb-r1-1-a1", minimal, "r1"));
         out.put("result-event/succeeded", new ResultEvent(null, "j-1", "inv-42", "invoice", ResultEvent.SUCCEEDED,
@@ -57,6 +67,7 @@ class JavaOutputTest {
                 null, null, null, "timed out", ErrorCodes.TIMEOUT, null, 2, AT));
         out.put("extraction/llm", extraction);
         out.put("extraction/stub", stub);
+        out.put("extraction/html", html);
         return out;
     }
 
