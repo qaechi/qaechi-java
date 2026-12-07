@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.0](https://github.com/qaechi/qaechi-java/compare/v1.0.2...v1.1.0) (2026-12-07)
+
+
+### Features
+
+* add Provenance.locator and sourceUrl from contracts 1.2 ([aff14dc](https://github.com/qaechi/qaechi-java/commit/aff14dce5b9240fffddf3bae4b6c03043f1fec5f))
+* add Provenance.locator and sourceUrl from contracts 1.2 ([df3c558](https://github.com/qaechi/qaechi-java/commit/df3c558a787ae1765fddf2957a74ea1a725ebcda))
+
 ## [1.0.2](https://github.com/qaechi/qaechi-java/compare/v1.0.1...v1.0.2) (2026-12-06)
 
 
