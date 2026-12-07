@@ -37,7 +37,7 @@ class GoldenTest {
         try (Stream<Path> walk = Files.walk(GOLDEN)) {
             files = walk.filter(p -> p.toString().endsWith(".json")).sorted().toList();
         }
-        assertEquals(10, files.size(), "golden files; run scripts/golden.py");
+        assertEquals(12, files.size(), "golden files; run scripts/golden.py");
         return Stream.of(Codec.JACKSON2, Codec.JACKSON3)
                 .flatMap(codec -> files.stream().map(f -> Arguments.of(codec,
                         f.getParent().getFileName() + "/" + f.getFileName())));
@@ -130,6 +130,24 @@ class GoldenTest {
         JobMessage run = codec.read(golden("job-message/batch-run.json"), JobMessage.class);
         assertEquals("nightly", run.runId());
         assertFalse(run.request().lines());
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("codecs")
+    void webDocumentValues(Codec codec) throws Exception {
+        JobRequest web = codec.read(golden("job-request/web.json"), JobRequest.class);
+        assertEquals("https://www.example.org/notice/view?id=7", web.sourceUrl());
+        assertEquals(null, codec.read(golden("job-request/minimal.json"), JobRequest.class).sourceUrl());
+
+        Extraction html = codec.read(golden("extraction/html.json"), Extraction.class);
+        assertEquals(web.sourceUrl(), html.sourceUrl());
+        Provenance deadline = html.field("deadline").orElseThrow().provenance();
+        assertEquals("#apply", deadline.locator());
+        assertEquals(2, deadline.page());
+        assertEquals("body > div:nth-of-type(2) > h2", html.field("office").orElseThrow().provenance().locator());
+        Extraction llm = codec.read(golden("extraction/llm.json"), Extraction.class);
+        assertEquals(null, llm.sourceUrl());
+        assertEquals(null, llm.field("vendor").orElseThrow().provenance().locator());
     }
 
     static Stream<Codec> codecs() {

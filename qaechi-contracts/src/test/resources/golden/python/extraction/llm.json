@@ -14,7 +14,8 @@
         "documentId": "inv-42",
         "chunkId": 0,
         "page": 1,
-        "quote": "ACME 주식회사"
+        "quote": "ACME 주식회사",
+        "locator": null
       }
     },
     "po": {
@@ -24,7 +25,8 @@
         "documentId": "inv-42",
         "chunkId": null,
         "page": 1,
-        "quote": "PO 7"
+        "quote": "PO 7",
+        "locator": null
       }
     },
     "amount": {
@@ -34,7 +36,8 @@
         "documentId": "inv-42",
         "chunkId": 3,
         "page": 2,
-        "quote": "1,200.50"
+        "quote": "1,200.50",
+        "locator": null
       }
     },
     "qty": {
@@ -44,7 +47,8 @@
         "documentId": "inv-42",
         "chunkId": null,
         "page": null,
-        "quote": "3 ea"
+        "quote": "3 ea",
+        "locator": null
       }
     },
     "issued": {
@@ -63,7 +67,8 @@
           "documentId": "inv-42",
           "chunkId": null,
           "page": 2,
-          "quote": "1,000.00"
+          "quote": "1,000.00",
+          "locator": null
         }
       }
     },
@@ -76,7 +81,8 @@
           "documentId": "inv-42",
           "chunkId": null,
           "page": 2,
-          "quote": "200.50"
+          "quote": "200.50",
+          "locator": null
         }
       }
     }
@@ -88,7 +94,8 @@
       "documentId": "inv-42",
       "chunkId": null,
       "page": 2,
-      "quote": "1,200.50"
+      "quote": "1,200.50",
+      "locator": null
     }
   },
   "groundedness": "no",
@@ -113,5 +120,6 @@
       null
     ]
   },
-  "createdAt": "2026-11-30T09:15:02.123456Z"
+  "createdAt": "2026-11-30T09:15:02.123456Z",
+  "sourceUrl": null
 }

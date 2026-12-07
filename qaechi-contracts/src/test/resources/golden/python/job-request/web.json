@@ -1,0 +1,11 @@
+{
+  "documentId": "notice-7",
+  "source": "crawl/www.example.org/3f2a.html",
+  "docType": "notice",
+  "fields": [],
+  "lines": false,
+  "period": null,
+  "sourceKind": "www.example.org",
+  "requestedBy": null,
+  "sourceUrl": "https://www.example.org/notice/view?id=7"
+}

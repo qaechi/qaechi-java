@@ -18,11 +18,14 @@ import java.util.List;
  * @param period      optional reporting period, at most 32 characters
  * @param sourceKind  optional hint for parser plugins, at most 64 characters
  * @param requestedBy for audit only; the parser does not authorize users. At most 200 characters
+ * @param sourceUrl   where the source was published, returned in the result for links; the parser
+ *                    never fetches it. At most 2000 characters. Since 1.1 (contract 1.2)
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record JobRequest(String documentId, String source, String docType, List<FieldSpec> fields,
-                         @JsonSetter(nulls = Nulls.AS_EMPTY) boolean lines, String period, String sourceKind, String requestedBy) {
+                         @JsonSetter(nulls = Nulls.AS_EMPTY) boolean lines, String period, String sourceKind, String requestedBy,
+                         String sourceUrl) {
 
     /** Checks the limits of the JSON Schema. */
     public JobRequest {
@@ -34,6 +37,24 @@ public record JobRequest(String documentId, String source, String docType, List<
         Checks.max("period", period, 32);
         Checks.max("sourceKind", sourceKind, 64);
         Checks.max("requestedBy", requestedBy, 200);
+        Checks.max("sourceUrl", sourceUrl, 2000);
+    }
+
+    /**
+     * A request without a source URL, as before contract 1.2.
+     *
+     * @param documentId  your ID for the document
+     * @param source      path relative to the parser's configured source
+     * @param docType     document type
+     * @param fields      fields to extract
+     * @param lines       also extract line items and a total
+     * @param period      optional reporting period
+     * @param sourceKind  optional hint for parser plugins
+     * @param requestedBy for audit only
+     */
+    public JobRequest(String documentId, String source, String docType, List<FieldSpec> fields, boolean lines,
+                      String period, String sourceKind, String requestedBy) {
+        this(documentId, source, docType, fields, lines, period, sourceKind, requestedBy, null);
     }
 
     /**
@@ -58,6 +79,7 @@ public record JobRequest(String documentId, String source, String docType, List<
         private String period;
         private String sourceKind;
         private String requestedBy;
+        private String sourceUrl;
 
         private Builder(String documentId, String source, String docType) {
             this.documentId = documentId;
@@ -133,13 +155,25 @@ public record JobRequest(String documentId, String source, String docType, List<
         }
 
         /**
+         * Record where the source was published. The parser never fetches it.
+         *
+         * @param sourceUrl the original URL
+         * @return this builder
+         */
+        public Builder sourceUrl(String sourceUrl) {
+            this.sourceUrl = sourceUrl;
+            return this;
+        }
+
+        /**
          * Validate and build.
          *
          * @return the request
          * @throws IllegalArgumentException when a value is outside the contract's limits
          */
         public JobRequest build() {
-            return new JobRequest(documentId, source, docType, fields, lines, period, sourceKind, requestedBy);
+            return new JobRequest(documentId, source, docType, fields, lines, period, sourceKind, requestedBy,
+                    sourceUrl);
         }
     }
 }
