@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.2.0](https://github.com/qaechi/qaechi-java/compare/v1.1.0...v1.2.0) (2026-12-08)
+
+
+### Features
+
+* add Provenance.ocr (contract 1.3) ([c92e266](https://github.com/qaechi/qaechi-java/commit/c92e266601401a5a81c9e23492010e81fb7f43f2))
+* add Provenance.ocr (contract 1.3) ([f3673d3](https://github.com/qaechi/qaechi-java/commit/f3673d3a403ab67ab0f92eb7aebe1a53224cdde3))
+
+
+### Bug Fixes
+
+* read a Provenance without ocr as false with Jackson 3 ([132cf25](https://github.com/qaechi/qaechi-java/commit/132cf25d00f8380321fc1b4e717f0c73fad5bb8e))
+* read a Provenance without ocr as false with Jackson 3 ([d4a23e6](https://github.com/qaechi/qaechi-java/commit/d4a23e61c1ede1016898cdbf7b10f7739c5a3b67))
+
 ## [1.1.0](https://github.com/qaechi/qaechi-java/compare/v1.0.2...v1.1.0) (2026-12-07)
 
 
