@@ -158,9 +158,11 @@ class GoldenTest {
         assertTrue(total.ocr());
         assertEquals("합계 1.284.330", total.quote());
         assertFalse(scan.field("vendor").orElseThrow().provenance().ocr());
-        // Written before contract 1.3: no ocr field, read as false.
-        Extraction html = codec.read(golden("extraction/html.json"), Extraction.class);
-        assertFalse(html.field("deadline").orElseThrow().provenance().ocr());
+        // Written before contract 1.3: no ocr field (or null), read as false.
+        for (String old : List.of("{\"documentId\": \"d\", \"quote\": \"q\", \"page\": 1}",
+                "{\"documentId\": \"d\", \"quote\": \"q\", \"ocr\": null}")) {
+            assertFalse(codec.read(old, Provenance.class).ocr(), old);
+        }
     }
 
     static Stream<Codec> codecs() {

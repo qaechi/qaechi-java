@@ -2,6 +2,8 @@ package io.github.qaechi.contracts;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
 
 /**
  * Where a value came from. {@code quote} is cut from the source as is.
@@ -14,12 +16,13 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  *                   {@code #anchor} or CSS path; at most 500 characters. Since 1.1 (contract 1.2)
  * @param ocr        true when the page was read by OCR (a scanned PDF page or an image). The
  *                   quote then matches the OCR text, which can differ from the paper, so send
- *                   the value for review. False when absent. Since 1.2 (contract 1.3)
+ *                   the value for review. False when absent or null (JSON from a parser
+ *                   before contract 1.3). Since 1.2 (contract 1.3)
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record Provenance(String documentId, Integer chunkId, Integer page, String quote, String locator,
-                         boolean ocr) {
+                         @JsonSetter(nulls = Nulls.AS_EMPTY) boolean ocr) {
 
     /** Checks the required parts. */
     public Provenance {
