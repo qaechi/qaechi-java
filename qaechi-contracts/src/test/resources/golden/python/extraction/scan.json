@@ -1,0 +1,57 @@
+{
+  "id": "r-11",
+  "jobId": "j-6",
+  "documentId": "inv-42",
+  "docType": "invoice",
+  "route": "llm",
+  "parser": null,
+  "parserVersion": null,
+  "fields": {
+    "vendor": {
+      "value": "ACME 주식회사",
+      "confidence": 0.9,
+      "provenance": {
+        "documentId": "inv-42",
+        "chunkId": 0,
+        "page": 1,
+        "quote": "ACME 주식회사",
+        "locator": null,
+        "ocr": false
+      }
+    },
+    "total": {
+      "value": 1284330,
+      "confidence": 0.8,
+      "provenance": {
+        "documentId": "inv-42",
+        "chunkId": 1,
+        "page": 2,
+        "quote": "합계 1.284.330",
+        "locator": null,
+        "ocr": true
+      }
+    }
+  },
+  "lines": [],
+  "total": null,
+  "groundedness": "unknown",
+  "quoteCheck": {
+    "checked": 2,
+    "notInSource": []
+  },
+  "stub": false,
+  "notes": [
+    "ocr: read 1 page(s) with tesseract 5.5.0 (kor+eng, 300 dpi): 2"
+  ],
+  "payload": {
+    "ocr": {
+      "engine": "tesseract",
+      "version": "5.5.0",
+      "pages": [
+        2
+      ]
+    }
+  },
+  "createdAt": "2026-11-30T09:15:02.123456Z",
+  "sourceUrl": null
+}

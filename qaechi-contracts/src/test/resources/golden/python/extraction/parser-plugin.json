@@ -15,7 +15,8 @@
         "chunkId": null,
         "page": null,
         "quote": "-12.75",
-        "locator": null
+        "locator": null,
+        "ocr": false
       }
     }
   },

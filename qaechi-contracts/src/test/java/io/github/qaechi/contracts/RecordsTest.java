@@ -151,6 +151,9 @@ class RecordsTest {
     void webDocumentFieldsHaveLimitsAndOldConstructorsStay() {
         assertEquals(null, new Provenance("d", null, 1, "q").locator());
         assertEquals("#a", new Provenance("d", null, 1, "q", "#a").locator());
+        assertFalse(new Provenance("d", null, 1, "q", "#a").ocr());
+        assertFalse(new Provenance("d", null, 1, "q").ocr());
+        assertTrue(new Provenance("d", null, 1, "q", null, true).ocr());
         assertThrows(IllegalArgumentException.class, () -> new Provenance("d", null, null, "q", "#".repeat(501)));
         assertEquals(null, new JobRequest("d", "a", "t", null, false, null, null, null).sourceUrl());
         assertThrows(IllegalArgumentException.class,
