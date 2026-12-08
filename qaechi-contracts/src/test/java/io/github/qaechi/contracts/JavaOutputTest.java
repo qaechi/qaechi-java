@@ -52,6 +52,12 @@ class JavaOutputTest {
                 htmlFields, null, null, Extraction.GROUNDED_YES, new QuoteCheck(1, List.of()), false, null,
                 Map.of("structuredData", List.of(Map.of("@type", "GovernmentService"))), AT,
                 web.sourceUrl());
+        Map<String, FieldValue> scanFields = new LinkedHashMap<>();
+        scanFields.put("total", new FieldValue(1284330, 0.8,
+                new Provenance("inv-42", 1, 2, "합계 1.284.330", null, true)));
+        Extraction scan = new Extraction("r-11", "j-6", "inv-42", "invoice", Extraction.ROUTE_LLM, null, null,
+                scanFields, null, null, Extraction.GROUNDED_UNKNOWN, new QuoteCheck(1, List.of()), false, null,
+                Map.of("ocr", Map.of("engine", "tesseract")), AT);
         Extraction stub = new Extraction("r-9", null, "d", "memo", Extraction.ROUTE_STUB, null, null, null, null,
                 null, null, null, true, null, null, AT);
 
@@ -68,6 +74,7 @@ class JavaOutputTest {
         out.put("extraction/llm", extraction);
         out.put("extraction/stub", stub);
         out.put("extraction/html", html);
+        out.put("extraction/scan", scan);
         return out;
     }
 

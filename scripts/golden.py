@@ -40,9 +40,9 @@ def cases() -> dict[str, dict[str, object]]:
     web = JobRequest(document_id="notice-7", source="crawl/www.example.org/3f2a.html", doc_type="notice",
                      source_kind="www.example.org", source_url="https://www.example.org/notice/view?id=7")
 
-    def fv(value, confidence, quote=None, page=None, chunk=None, locator=None):
+    def fv(value, confidence, quote=None, page=None, chunk=None, locator=None, ocr=False):
         prov = None if quote is None else Provenance(document_id="inv-42", chunk_id=chunk, page=page, quote=quote,
-                                                      locator=locator)
+                                                      locator=locator, ocr=ocr)
         return FieldValue(value=value, confidence=confidence, provenance=prov)
 
     parsed = Extraction(
@@ -70,6 +70,13 @@ def cases() -> dict[str, dict[str, object]]:
                       groundedness="yes", quote_check=QuoteCheck(checked=2),
                       payload={"structuredData": [{"@type": "GovernmentService", "name": "보조금"}]},
                       source_url="https://www.example.org/notice/view?id=7", created_at=at)
+    scan = Extraction(id="r-11", job_id="j-6", document_id="inv-42", doc_type="invoice", route="llm",
+                      fields={"vendor": fv("ACME 주식회사", 0.9, "ACME 주식회사", page=1, chunk=0),
+                              "total": fv(1284330, 0.8, "합계 1.284.330", page=2, chunk=1, ocr=True)},
+                      groundedness="unknown", quote_check=QuoteCheck(checked=2),
+                      notes=["ocr: read 1 page(s) with tesseract 5.5.0 (kor+eng, 300 dpi): 2"],
+                      payload={"ocr": {"engine": "tesseract", "version": "5.5.0", "pages": [2]}},
+                      created_at=at)
     stub = Extraction(id="r-9", document_id="d", doc_type="memo", route="stub", stub=True,
                       notes=["no source configured"], created_at=at)
 
@@ -85,7 +92,7 @@ def cases() -> dict[str, dict[str, object]]:
         "job-message": {"single": JobMessage(job_id="j-1", request=full),
                         "batch-run": JobMessage(job_id="qb-nightly-1-a1", request=minimal, run_id="nightly")},
         "result-event": {"succeeded": done, "failed": failed, "unknown-error-code": later},
-        "extraction": {"llm": parsed, "parser-plugin": plugin, "stub": stub, "html": html},
+        "extraction": {"llm": parsed, "parser-plugin": plugin, "stub": stub, "html": html, "scan": scan},
     }
 
 

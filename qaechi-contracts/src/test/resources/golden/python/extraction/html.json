@@ -15,7 +15,8 @@
         "chunkId": 1,
         "page": 2,
         "quote": "2027-01-31까지",
-        "locator": "#apply"
+        "locator": "#apply",
+        "ocr": false
       }
     },
     "office": {
@@ -26,7 +27,8 @@
         "chunkId": 0,
         "page": 1,
         "quote": "담당 부서: 지역경제과",
-        "locator": "body > div:nth-of-type(2) > h2"
+        "locator": "body > div:nth-of-type(2) > h2",
+        "ocr": false
       }
     }
   },

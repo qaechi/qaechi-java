@@ -37,7 +37,7 @@ class GoldenTest {
         try (Stream<Path> walk = Files.walk(GOLDEN)) {
             files = walk.filter(p -> p.toString().endsWith(".json")).sorted().toList();
         }
-        assertEquals(12, files.size(), "golden files; run scripts/golden.py");
+        assertEquals(13, files.size(), "golden files; run scripts/golden.py");
         return Stream.of(Codec.JACKSON2, Codec.JACKSON3)
                 .flatMap(codec -> files.stream().map(f -> Arguments.of(codec,
                         f.getParent().getFileName() + "/" + f.getFileName())));
@@ -148,6 +148,19 @@ class GoldenTest {
         Extraction llm = codec.read(golden("extraction/llm.json"), Extraction.class);
         assertEquals(null, llm.sourceUrl());
         assertEquals(null, llm.field("vendor").orElseThrow().provenance().locator());
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("codecs")
+    void ocrValues(Codec codec) throws Exception {
+        Extraction scan = codec.read(golden("extraction/scan.json"), Extraction.class);
+        Provenance total = scan.field("total").orElseThrow().provenance();
+        assertTrue(total.ocr());
+        assertEquals("합계 1.284.330", total.quote());
+        assertFalse(scan.field("vendor").orElseThrow().provenance().ocr());
+        // Written before contract 1.3: no ocr field, read as false.
+        Extraction html = codec.read(golden("extraction/html.json"), Extraction.class);
+        assertFalse(html.field("deadline").orElseThrow().provenance().ocr());
     }
 
     static Stream<Codec> codecs() {
