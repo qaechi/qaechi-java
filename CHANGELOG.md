@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/qaechi/qaechi-java/compare/v1.2.0...v1.3.0) (2026-12-20)
+
+
+### Features
+
+* add sensitive fields, Provenance.masked and the security report (contract 1.4) ([#22](https://github.com/qaechi/qaechi-java/issues/22)) ([1fdb0d2](https://github.com/qaechi/qaechi-java/commit/1fdb0d291c8f47af460f67b7f1651f0b695a2c2a))
+
 ## [1.2.0](https://github.com/qaechi/qaechi-java/compare/v1.1.0...v1.2.0) (2026-12-08)
 
 
