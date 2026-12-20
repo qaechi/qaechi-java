@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -158,5 +159,22 @@ class RecordsTest {
         assertEquals(null, new JobRequest("d", "a", "t", null, false, null, null, null).sourceUrl());
         assertThrows(IllegalArgumentException.class,
                 () -> JobRequest.builder("d", "a", "t").sourceUrl("h".repeat(2001)).build());
+    }
+
+    @Test
+    void securityFieldsDefaultAndOldConstructorsStay() {
+        assertFalse(new Provenance("d", null, 1, "q", null, true).masked());
+        assertTrue(new Provenance("d", null, 1, "q", null, false, true).masked());
+        assertFalse(new FieldSpec("x", null, null).sensitive());
+        FieldSpec id = FieldSpec.text("resident_no").asSensitive();
+        assertTrue(id.sensitive());
+        assertEquals(FieldSpec.TEXT, id.kind());
+        Extraction e = new Extraction("r", null, "d", "t", Extraction.ROUTE_LLM, null, null, null, null, null,
+                null, null, false, null, null, OffsetDateTime.now(), null);
+        assertEquals(null, e.security());
+        SecurityReport empty = new SecurityReport(null, null, null, null);
+        assertEquals(List.of(), empty.hiddenTextPages());
+        assertEquals(Map.of(), empty.maskedInOutput());
+        assertFalse(empty.found());
     }
 }

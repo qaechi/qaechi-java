@@ -1,0 +1,24 @@
+{
+  "documentId": "ct-3",
+  "source": "contracts/ct-3.pdf",
+  "docType": "contract",
+  "fields": [
+    {
+      "name": "business_no",
+      "kind": "text",
+      "description": "",
+      "sensitive": false
+    },
+    {
+      "name": "resident_no",
+      "kind": "text",
+      "description": "",
+      "sensitive": true
+    }
+  ],
+  "lines": false,
+  "period": null,
+  "sourceKind": null,
+  "requestedBy": null,
+  "sourceUrl": null
+}

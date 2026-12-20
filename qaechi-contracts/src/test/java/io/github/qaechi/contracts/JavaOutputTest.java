@@ -58,6 +58,14 @@ class JavaOutputTest {
         Extraction scan = new Extraction("r-11", "j-6", "inv-42", "invoice", Extraction.ROUTE_LLM, null, null,
                 scanFields, null, null, Extraction.GROUNDED_UNKNOWN, new QuoteCheck(1, List.of()), false, null,
                 Map.of("ocr", Map.of("engine", "tesseract")), AT);
+        JobRequest sensitive = JobRequest.builder("ct-3", "contracts/ct-3.pdf", "contract")
+                .field(FieldSpec.text("resident_no").asSensitive()).build();
+        Map<String, FieldValue> maskedFields = new LinkedHashMap<>();
+        maskedFields.put("resident_no", new FieldValue("900101-1******", 0.9,
+                new Provenance("ct-3", 0, 1, "주민등록번호: 900101-1******", null, false, true)));
+        Extraction masked = new Extraction("r-12", "j-7", "ct-3", "contract", Extraction.ROUTE_LLM, null, null,
+                maskedFields, null, null, Extraction.GROUNDED_UNKNOWN, new QuoteCheck(1, List.of()), false, null,
+                null, AT, null, new SecurityReport(List.of(2), List.of(), Map.of(), Map.of("rrn", 1)));
         Extraction stub = new Extraction("r-9", null, "d", "memo", Extraction.ROUTE_STUB, null, null, null, null,
                 null, null, null, true, null, null, AT);
 
@@ -75,6 +83,8 @@ class JavaOutputTest {
         out.put("extraction/stub", stub);
         out.put("extraction/html", html);
         out.put("extraction/scan", scan);
+        out.put("job-request/sensitive", sensitive);
+        out.put("extraction/masked", masked);
         return out;
     }
 

@@ -37,7 +37,7 @@ class GoldenTest {
         try (Stream<Path> walk = Files.walk(GOLDEN)) {
             files = walk.filter(p -> p.toString().endsWith(".json")).sorted().toList();
         }
-        assertEquals(13, files.size(), "golden files; run scripts/golden.py");
+        assertEquals(15, files.size(), "golden files; run scripts/golden.py");
         return Stream.of(Codec.JACKSON2, Codec.JACKSON3)
                 .flatMap(codec -> files.stream().map(f -> Arguments.of(codec,
                         f.getParent().getFileName() + "/" + f.getFileName())));
@@ -163,6 +163,30 @@ class GoldenTest {
                 "{\"documentId\": \"d\", \"quote\": \"q\", \"ocr\": null}")) {
             assertFalse(codec.read(old, Provenance.class).ocr(), old);
         }
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("codecs")
+    void securityValues(Codec codec) throws Exception {
+        JobRequest request = codec.read(golden("job-request/sensitive.json"), JobRequest.class);
+        assertFalse(request.fields().get(0).sensitive());
+        assertTrue(request.fields().get(1).sensitive());
+
+        Extraction masked = codec.read(golden("extraction/masked.json"), Extraction.class);
+        assertTrue(masked.field("resident_no").orElseThrow().provenance().masked());
+        assertEquals("900101-1******", masked.field("resident_no").orElseThrow().asText());
+        SecurityReport security = masked.security();
+        assertEquals(List.of(2), security.hiddenTextPages());
+        assertEquals(List.of(3), security.instructionPages());
+        assertEquals(Map.of("brn", 1, "rrn", 1), security.maskedInOutput());
+        assertTrue(security.found());
+
+        // Written before contract 1.4: no security, no masked, no sensitive.
+        Extraction llm = codec.read(golden("extraction/llm.json"), Extraction.class);
+        assertEquals(null, llm.security());
+        assertFalse(llm.field("vendor").orElseThrow().provenance().masked());
+        assertFalse(codec.read("{\"name\": \"x\", \"sensitive\": null}", FieldSpec.class).sensitive());
+        assertFalse(codec.read("{\"name\": \"x\"}", FieldSpec.class).sensitive());
     }
 
     static Stream<Codec> codecs() {

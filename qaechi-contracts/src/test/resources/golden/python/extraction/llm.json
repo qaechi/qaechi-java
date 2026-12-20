@@ -16,7 +16,8 @@
         "page": 1,
         "quote": "ACME 주식회사",
         "locator": null,
-        "ocr": false
+        "ocr": false,
+        "masked": false
       }
     },
     "po": {
@@ -28,7 +29,8 @@
         "page": 1,
         "quote": "PO 7",
         "locator": null,
-        "ocr": false
+        "ocr": false,
+        "masked": false
       }
     },
     "amount": {
@@ -40,7 +42,8 @@
         "page": 2,
         "quote": "1,200.50",
         "locator": null,
-        "ocr": false
+        "ocr": false,
+        "masked": false
       }
     },
     "qty": {
@@ -52,7 +55,8 @@
         "page": null,
         "quote": "3 ea",
         "locator": null,
-        "ocr": false
+        "ocr": false,
+        "masked": false
       }
     },
     "issued": {
@@ -73,7 +77,8 @@
           "page": 2,
           "quote": "1,000.00",
           "locator": null,
-          "ocr": false
+          "ocr": false,
+          "masked": false
         }
       }
     },
@@ -88,7 +93,8 @@
           "page": 2,
           "quote": "200.50",
           "locator": null,
-          "ocr": false
+          "ocr": false,
+          "masked": false
         }
       }
     }
@@ -102,7 +108,8 @@
       "page": 2,
       "quote": "1,200.50",
       "locator": null,
-      "ocr": false
+      "ocr": false,
+      "masked": false
     }
   },
   "groundedness": "no",
@@ -128,5 +135,6 @@
     ]
   },
   "createdAt": "2026-11-30T09:15:02.123456Z",
-  "sourceUrl": null
+  "sourceUrl": null,
+  "security": null
 }

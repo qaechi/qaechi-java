@@ -9,27 +9,32 @@
       {
         "name": "vendor",
         "kind": "text",
-        "description": ""
+        "description": "",
+        "sensitive": false
       },
       {
         "name": "po",
         "kind": "text",
-        "description": "purchase order"
+        "description": "purchase order",
+        "sensitive": false
       },
       {
         "name": "amount",
         "kind": "number",
-        "description": ""
+        "description": "",
+        "sensitive": false
       },
       {
         "name": "issued",
         "kind": "date",
-        "description": ""
+        "description": "",
+        "sensitive": false
       },
       {
         "name": "qty",
         "kind": "integer",
-        "description": ""
+        "description": "",
+        "sensitive": false
       }
     ],
     "lines": true,
