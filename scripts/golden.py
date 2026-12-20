@@ -28,7 +28,7 @@ PIN = RESOURCES / "contracts-python.version"
 
 def cases() -> dict[str, dict[str, object]]:
     from qaechi.contracts import (Extraction, FieldSpec, FieldValue, JobMessage, JobRequest, LineItem,
-                                  Provenance, QuoteCheck, ResultEvent)
+                                  Provenance, QuoteCheck, ResultEvent, SecurityReport)
 
     at = datetime(2026, 11, 30, 9, 15, 2, 123456, tzinfo=timezone.utc)
     full = JobRequest(document_id="inv-42", source="2026/11/inv-42.pdf", doc_type="invoice",
@@ -40,9 +40,12 @@ def cases() -> dict[str, dict[str, object]]:
     web = JobRequest(document_id="notice-7", source="crawl/www.example.org/3f2a.html", doc_type="notice",
                      source_kind="www.example.org", source_url="https://www.example.org/notice/view?id=7")
 
-    def fv(value, confidence, quote=None, page=None, chunk=None, locator=None, ocr=False):
+    sensitive = JobRequest(document_id="ct-3", source="contracts/ct-3.pdf", doc_type="contract",
+                           fields=[FieldSpec(name="business_no"), FieldSpec(name="resident_no", sensitive=True)])
+
+    def fv(value, confidence, quote=None, page=None, chunk=None, locator=None, ocr=False, masked=False):
         prov = None if quote is None else Provenance(document_id="inv-42", chunk_id=chunk, page=page, quote=quote,
-                                                      locator=locator, ocr=ocr)
+                                                      locator=locator, ocr=ocr, masked=masked)
         return FieldValue(value=value, confidence=confidence, provenance=prov)
 
     parsed = Extraction(
@@ -77,6 +80,18 @@ def cases() -> dict[str, dict[str, object]]:
                       notes=["ocr: read 1 page(s) with tesseract 5.5.0 (kor+eng, 300 dpi): 2"],
                       payload={"ocr": {"engine": "tesseract", "version": "5.5.0", "pages": [2]}},
                       created_at=at)
+    # Every number is made up.
+    masked = Extraction(id="r-12", job_id="j-7", document_id="ct-3", doc_type="contract", route="llm",
+                        fields={"business_no": fv("123-45-67891", 0.9, "사업자등록번호: 123-45-*****", page=1,
+                                                  chunk=0, masked=True),
+                                "resident_no": fv("900101-1******", 0.9, "주민등록번호: 900101-1******", page=1,
+                                                  chunk=0, masked=True)},
+                        groundedness="unknown", quote_check=QuoteCheck(checked=2),
+                        notes=["masked in the stored result: 1 brn, 1 rrn; the quote check ran before"],
+                        security=SecurityReport(hidden_text_pages=[2], instruction_pages=[3],
+                                                masked_for_model={"brn": 1, "rrn": 1},
+                                                masked_in_output={"brn": 1, "rrn": 1}),
+                        created_at=at)
     stub = Extraction(id="r-9", document_id="d", doc_type="memo", route="stub", stub=True,
                       notes=["no source configured"], created_at=at)
 
@@ -88,11 +103,12 @@ def cases() -> dict[str, dict[str, object]]:
                         error_code="quota_exhausted", attempts=3)
 
     return {
-        "job-request": {"full": full, "minimal": minimal, "web": web},
+        "job-request": {"full": full, "minimal": minimal, "web": web, "sensitive": sensitive},
         "job-message": {"single": JobMessage(job_id="j-1", request=full),
                         "batch-run": JobMessage(job_id="qb-nightly-1-a1", request=minimal, run_id="nightly")},
         "result-event": {"succeeded": done, "failed": failed, "unknown-error-code": later},
-        "extraction": {"llm": parsed, "parser-plugin": plugin, "stub": stub, "html": html, "scan": scan},
+        "extraction": {"llm": parsed, "parser-plugin": plugin, "stub": stub, "html": html, "scan": scan,
+                       "masked": masked},
     }
 
 

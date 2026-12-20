@@ -35,6 +35,8 @@ import java.util.Optional;
  * @param payload       extra data of parser plugins
  * @param createdAt     when the result was saved, kept in UTC
  * @param sourceUrl     the request's source URL, as is. Since 1.1 (contract 1.2)
+ * @param security      what the parser's security checks found, as pages and counts; null from a
+ *                      parser before contract 1.4. Since 1.3 (contract 1.4)
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -42,7 +44,8 @@ public record Extraction(String id, String jobId, String documentId, String docT
                          String parser, String parserVersion, Map<String, FieldValue> fields,
                          List<LineItem> lines, FieldValue total, String groundedness, QuoteCheck quoteCheck,
                          @JsonSetter(nulls = Nulls.AS_EMPTY) boolean stub, List<String> notes, Map<String, Object> payload,
-                         @JsonFormat(shape = JsonFormat.Shape.STRING) OffsetDateTime createdAt, String sourceUrl) {
+                         @JsonFormat(shape = JsonFormat.Shape.STRING) OffsetDateTime createdAt, String sourceUrl,
+                         SecurityReport security) {
 
     /** Read by a parser plugin. */
     public static final String ROUTE_PARSER = "parser";
@@ -74,6 +77,35 @@ public record Extraction(String id, String jobId, String documentId, String docT
     }
 
     /**
+     * A result without a security report, as before contract 1.4.
+     *
+     * @param id            result ID
+     * @param jobId         the job that produced it
+     * @param documentId    the caller's document ID
+     * @param docType       document type
+     * @param route         the route
+     * @param parser        parser plugin name
+     * @param parserVersion its version
+     * @param fields        values by field name
+     * @param lines         line items
+     * @param total         total
+     * @param groundedness  the grade
+     * @param quoteCheck    the quote check
+     * @param stub          true when nothing was read
+     * @param notes         remarks of the pipeline
+     * @param payload       extra data of parser plugins
+     * @param createdAt     when the result was saved
+     * @param sourceUrl     the request's source URL
+     */
+    public Extraction(String id, String jobId, String documentId, String docType, String route, String parser,
+                      String parserVersion, Map<String, FieldValue> fields, List<LineItem> lines, FieldValue total,
+                      String groundedness, QuoteCheck quoteCheck, boolean stub, List<String> notes,
+                      Map<String, Object> payload, OffsetDateTime createdAt, String sourceUrl) {
+        this(id, jobId, documentId, docType, route, parser, parserVersion, fields, lines, total, groundedness,
+                quoteCheck, stub, notes, payload, createdAt, sourceUrl, null);
+    }
+
+    /**
      * A result without a source URL, as before contract 1.2.
      *
      * @param id            result ID
@@ -98,7 +130,7 @@ public record Extraction(String id, String jobId, String documentId, String docT
                       String groundedness, QuoteCheck quoteCheck, boolean stub, List<String> notes,
                       Map<String, Object> payload, OffsetDateTime createdAt) {
         this(id, jobId, documentId, docType, route, parser, parserVersion, fields, lines, total, groundedness,
-                quoteCheck, stub, notes, payload, createdAt, null);
+                quoteCheck, stub, notes, payload, createdAt, null, null);
     }
 
     /**

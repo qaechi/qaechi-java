@@ -79,6 +79,12 @@ class InvoiceService {
 Define your own `QaechiClient` bean to replace the auto-configured one, or a
 `QaechiClientBuilderCustomizer` to change it (your own `HttpClient` for a proxy or TLS, for example).
 
+ID numbers (since 1.3, contract 1.4): `FieldSpec.text("resident_no").asSensitive()` asks the parser
+to cover the ID numbers in that value, not only in its quote, before it stores the result
+(`900101-1******`; needs the parser's `security` extra). `provenance().masked()` is true when a
+quote or value was covered, and `result.security()` reports hidden-text pages, instruction-like
+pages and covered numbers by kind. It is null from a parser before 2.16.
+
 ## Without Spring
 
 ```java

@@ -79,6 +79,11 @@ class InvoiceService {
 자동 구성된 클라이언트를 바꾸려면 직접 `QaechiClient` 빈을 정의하십시오. 일부만 바꾸려면
 `QaechiClientBuilderCustomizer`를 쓰십시오(예: 프록시나 TLS용 `HttpClient` 지정).
 
+식별번호(1.3부터, 계약 1.4): `FieldSpec.text("resident_no").asSensitive()`로 요청하면 parser가 결과를 저장하기 전에
+인용뿐 아니라 그 값 속 식별번호도 가립니다(`900101-1******`, parser의 `security` extra 필요). 인용이나 값을 가렸으면
+`provenance().masked()`가 true입니다. `result.security()`는 숨은 글자가 있던 쪽, 지시문처럼 보이는 줄이 있던 쪽,
+종류별로 가린 번호 수를 알려 줍니다. 2.16 이전 parser의 결과에서는 null입니다.
+
 ## Spring 없이
 
 ```java

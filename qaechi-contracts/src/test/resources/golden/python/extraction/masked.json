@@ -1,0 +1,67 @@
+{
+  "id": "r-12",
+  "jobId": "j-7",
+  "documentId": "ct-3",
+  "docType": "contract",
+  "route": "llm",
+  "parser": null,
+  "parserVersion": null,
+  "fields": {
+    "business_no": {
+      "value": "123-45-67891",
+      "confidence": 0.9,
+      "provenance": {
+        "documentId": "inv-42",
+        "chunkId": 0,
+        "page": 1,
+        "quote": "사업자등록번호: 123-45-*****",
+        "locator": null,
+        "ocr": false,
+        "masked": true
+      }
+    },
+    "resident_no": {
+      "value": "900101-1******",
+      "confidence": 0.9,
+      "provenance": {
+        "documentId": "inv-42",
+        "chunkId": 0,
+        "page": 1,
+        "quote": "주민등록번호: 900101-1******",
+        "locator": null,
+        "ocr": false,
+        "masked": true
+      }
+    }
+  },
+  "lines": [],
+  "total": null,
+  "groundedness": "unknown",
+  "quoteCheck": {
+    "checked": 2,
+    "notInSource": []
+  },
+  "stub": false,
+  "notes": [
+    "masked in the stored result: 1 brn, 1 rrn; the quote check ran before"
+  ],
+  "payload": {},
+  "createdAt": "2026-11-30T09:15:02.123456Z",
+  "sourceUrl": null,
+  "security": {
+    "hiddenTextPages": [
+      2
+    ],
+    "instructionPages": [
+      3
+    ],
+    "maskedForModel": {
+      "brn": 1,
+      "rrn": 1
+    },
+    "maskedInOutput": {
+      "brn": 1,
+      "rrn": 1
+    }
+  }
+}
